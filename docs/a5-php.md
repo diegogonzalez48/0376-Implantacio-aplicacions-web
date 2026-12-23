@@ -75,6 +75,8 @@ bool(false)
 string(11) "per defecte"
 ```
 
+Si a cada valor hi veus també el fitxer i la línia, tens Xdebug instal·lat: és normal.
+
 Fes servir sempre `===`. Amb `==`, dues contrasenyes diferents poden semblar iguals.
 
 ## 3. Vectors i control de flux
