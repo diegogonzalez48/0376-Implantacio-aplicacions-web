@@ -1,0 +1,19 @@
+# Collabora Online (edició de desenvolupament, CODE) per a l'editor en línia de l'A4.
+# Tria una etiqueta concreta a https://hub.docker.com/r/collabora/code/tags i posa-la al fitxer .env:
+#   CODE_VERSIO=26.04.…
+name: ofimatica
+
+services:
+  collabora:
+    image: collabora/code:${CODE_VERSIO:?Posa CODE_VERSIO al fitxer .env}
+    ports:
+      - "127.0.0.1:9980:9980"      # només hi arriba Apache, que fa de proxy
+    environment:
+      aliasgroup1: https://nuvol.empresa.lab:443
+      extra_params: --o:ssl.enable=false --o:ssl.termination=true
+    extra_hosts:
+      - "nuvol.empresa.lab:host-gateway"
+    volumes:
+      - /usr/local/share/ca-certificates/empresa-lab.crt:/etc/coolwsd/ca-chain.cert.pem:ro
+    cap_add: [MKNOD]
+    restart: unless-stopped

@@ -1,0 +1,76 @@
+site_name: 0376 Implantació d'aplicacions web
+site_description: Teoria del mòdul 0376 (MP09) Implantació d'aplicacions web – CFGS ASIX perfil ciberseguretat, 1r curs
+site_author: Diego González
+site_url: https://diegogonzalez48.github.io/0376-Implantacio-aplicacions-web/
+repo_url: https://github.com/diegogonzalez48/0376-Implantacio-aplicacions-web
+repo_name: 0376-Implantacio-aplicacions-web
+edit_uri: edit/main/docs/
+docs_dir: docs
+theme:
+  name: material
+  language: ca
+  # Fonts del sistema: el navegador no contacta amb Google Fonts.
+  font: false
+  features:
+    - navigation.instant
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-night
+        name: Mode fosc
+    - scheme: slate
+      primary: indigo
+      accent: teal
+      toggle:
+        icon: material/weather-sunny
+        name: Mode clar
+nav:
+  - Inici: index.md
+  - Teoria del currículum:
+      - teoria/index.md
+      - "1. Servidors d'aplicacions web": teoria/1-servidors.md
+      - "2. Instal·lació de gestors de continguts": teoria/2-installacio-gestors.md
+      - "3. Administració de gestors de continguts": teoria/3-administracio-gestors.md
+      - "4. Ofimàtica web": teoria/4-ofimatica.md
+      - "5. Llenguatges de guions de servidor": teoria/5-guions-servidor.md
+      - "6. Accés a bases de dades": teoria/6-bases-dades.md
+      - "7. Adaptació de gestors de continguts": teoria/7-adaptacio.md
+  - Guia del laboratori:
+      - Laboratori i normes: laboratori.md
+      - "RA1 · A1 · El servidor d'aplicacions": a1-servidor.md
+      - "RA2 · A2 · Instal·lar gestors de continguts": a2-gestors.md
+      - "RA3 · A3 · Administrar el gestor": a3-administrar.md
+      - "RA4 · A4 · Ofimàtica web: Nextcloud": a4-nextcloud.md
+      - "RA5 · A5 · PHP: formularis i sessions": a5-php.md
+      - "RA6 · A6 · PHP i bases de dades": a6-php-bd.md
+      - "RA7 · A7 · Adaptar el gestor": a7-adaptar.md
+  - Annexos:
+      - "Annex · De l'antic MP09 a 2026-27": annex-historic.md
+  - Bibliografia i certificacions: bibliografia.md
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - def_list
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true

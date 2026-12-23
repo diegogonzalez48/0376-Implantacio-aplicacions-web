@@ -1,0 +1,43 @@
+name: Exemples dels apunts
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "47 6 1 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  prova:
+    name: Executa els exemples de les pàgines
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Els paquets de la mateixa distribució que fa servir l'alumnat.
+      - run: >-
+          sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends
+          php-cli php-mysql php-sqlite3 php-mbstring sqlite3 mariadb-server shellcheck
+
+      - run: shellcheck exemples/*/*.sh
+
+      - run: find exemples -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - run: docker compose -f exemples/servidor/compose.yaml config --quiet
+
+      - run: CODE_VERSIO=prova docker compose -f exemples/nextcloud/collabora/compose.yaml config --quiet
+
+      - run: python3 eines/prova.py
+
+      # L'aplicació de l'A5 i la de l'A6, amb la base «empresa» de la guia SQL segur.
+      - run: git clone --quiet --depth 1 https://github.com/diegogonzalez48/SQL-Segur.git "$RUNNER_TEMP/SQL-Segur"
+      - run: sudo systemctl start mariadb
+      - run: sudo SQL_SEGUR="$RUNNER_TEMP/SQL-Segur" python3 eines/prova_web.py --bd

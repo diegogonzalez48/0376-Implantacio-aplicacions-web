@@ -1,0 +1,36 @@
+# Plataforma integrada de prova: Apache + PHP 8.5 i MariaDB 11.8 en contenidors.
+# La carpeta ./codi es veu a http://127.0.0.1:8080
+name: prova-web
+
+services:
+  web:
+    image: php:8.5-apache
+    ports:
+      - "127.0.0.1:8080:80"        # només des d'aquest equip
+    volumes:
+      - ./codi:/var/www/html:ro
+    networks: [interna, sortida]
+
+  bd:
+    image: mariadb:11.8
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: prova
+      MARIADB_USER: prova
+      MARIADB_PASSWORD_FILE: /run/secrets/bd
+    secrets: [bd]
+    volumes:
+      - bd:/var/lib/mysql
+    networks: [interna]            # cap port publicat
+
+networks:
+  interna:
+    internal: true
+  sortida:
+
+volumes:
+  bd:
+
+secrets:
+  bd:
+    file: ./secret-bd
