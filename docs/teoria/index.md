@@ -6,7 +6,7 @@ currículum, explicats de manera general.
 - **Teoria del currículum** (aquesta secció): conceptes, comparacions i criteris per triar. Serveix per estudiar i per preparar les proves.
 - **Guia del laboratori** (secció següent del menú): com es fa tot això amb les eines de l'aula, activitat per activitat.
 
-Cada pàgina indica el resultat d'aprenentatge (RA) que treballa. Al final hi ha un apartat de **complements**, amb temes que ajuden a entendre els criteris d'avaluació però que no surten a la llista de continguts, i unes preguntes per repassar.
+Cada pàgina indica el resultat d'aprenentatge (RA) que treballa. Al final hi ha un apartat de **complements**, amb temes que ajuden a entendre els criteris d'avaluació però que no surten a la llista de continguts; un **aprofundiment** amb proves i mesures reals; **exercicis resolts**, i unes preguntes per repassar.
 
 | Bloc de continguts | Resultat d'aprenentatge | Guia del laboratori |
 | --- | --- | --- |

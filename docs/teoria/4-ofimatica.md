@@ -245,7 +245,7 @@ L'eina no organitza la feina sola. Cal acordar:
 
 ### Suport de versions
 
-Les plataformes d'ofimàtica es mouen de pressa. Nextcloud, per exemple, publica diverses versions principals l'any, amb un any de suport cada una, i **no permet saltar-ne cap**. Endarrerir-se dues versions vol dir fer dues actualitzacions seguides, amb dues còpies.
+Les plataformes d'ofimàtica es mouen de pressa. Nextcloud, per exemple, publica tres versions principals l'any, amb un any de suport cada una, i **no permet saltar-ne cap**. Endarrerir-se dues versions vol dir fer dues actualitzacions seguides, amb dues còpies.
 
 ### Glossari
 
@@ -255,6 +255,144 @@ Les plataformes d'ofimàtica es mouen de pressa. Nextcloud, per exemple, publica
 | **Quota** | Espai màxim per usuari |
 | **Testimoni** (*token*) | Clau temporal que dona accés a una sola cosa |
 | **Federació** | Compartir entre servidors de diferents organitzacions |
+
+## Aprofundiment
+
+Les proves són amb **Nextcloud 35.0.4** en un servidor de laboratori, amb dues persones inventades, la Núria i en Marc, del grup *vendes*.
+
+### Què contesta la plataforma
+
+| Situació | Codi | Missatge o efecte |
+| --- | --- | --- |
+| Entrar amb un nom de servidor no previst | 400 | *Access through untrusted domain* |
+| Pujar un fitxer nou | 201 | Creat |
+| Pujar-ne una versió nova | 204 | L'anterior passa a **versions** |
+| Desar sobre una versió que ja ha canviat | **412** | *none of the specified ETags matched* |
+| En Marc puja més del que té de quota | **507** | *Insufficient space* |
+| En Marc obre un fitxer compartit de només lectura | 200 | El llegeix |
+| En Marc el vol modificar | **403** | |
+| Mode de manteniment | 503 | |
+
+El **412** és el que evita que una persona trepitgi la feina d'una altra. Cada versió d'un fitxer té una etiqueta (**ETag**). El client diu «desa això, si el fitxer encara és el que jo tenia». Si no ho és, el servidor s'hi nega i el client crea una còpia en conflicte.
+
+### On van els fitxers
+
+Es modifica `oferta.txt` una vegada i després s'elimina. Al disc del servidor:
+
+```text
+abans    nuria/files/oferta.txt
+         nuria/files_versions/oferta.txt.v1798117862
+
+després  nuria/files_trashbin/files/oferta.txt.d1798117868
+         nuria/files_trashbin/versions/oferta.txt.v1798117862.d1798117868
+```
+
+- Res no s'ha esborrat: per això el disc no baixa quan la gent «fa neteja».
+- En Marc, que hi tenia accés, rep un **404** des del mateix instant.
+- Tot és al **mateix disc**. Ni les versions ni la paperera són una còpia.
+
+### Enllaços: quan el sistema ho imposa
+
+La Núria demana un enllaç públic sense posar-hi contrasenya:
+
+| Política del servidor | Resultat |
+| --- | --- |
+| Per defecte | Enllaç creat, **sense contrasenya ni data de fi** |
+| Contrasenya i caducitat obligatòries | *Passwords are enforced for link and mail shares* |
+| La mateixa, i ara en posa una | Creat, caduca en 14 dies |
+
+```bash title="Les quatre ordres"
+occ config:app:set core shareapi_enforce_links_password --value=yes
+occ config:app:set core shareapi_default_expire_date    --value=yes
+occ config:app:set core shareapi_enforce_expire_date    --value=yes
+occ config:app:set core shareapi_expire_after_n_days    --value=14
+```
+
+La política val per als enllaços **nous**. Els que ja existien s'han de revisar a part. I una política s'ha de **provar**: a la primera prova l'enllaç es va crear igualment, perquè la configuració triga uns segons a aplicar-se.
+
+### El bloqueig que atrapa tothom
+
+Dotze intents seguits amb una contrasenya dolenta:
+
+```text
+401  401  401  401  401  401  401  401  401  401  401  429
+```
+
+A partir d'aquí el servidor respon **429** a tot el que ve d'aquella adreça… també a en Marc, que té la contrasenya bona. Es bloqueja l'**adreça IP**, no l'usuari.
+
+Conseqüència pràctica: si el servidor és darrere d'un proxy invers i no s'ha configurat el **proxy de confiança**, tothom sembla venir de la mateixa adreça i un sol atacant deixa fora l'empresa sencera.
+
+```bash
+occ security:bruteforce:attempts 192.0.2.50
+occ security:bruteforce:reset    192.0.2.50
+```
+
+### Donar de baixa, en ordre
+
+| Pas | Ordre | Resultat comprovat |
+| --- | --- | --- |
+| 1. Bloquejar | `occ user:disable nuria` | Ja no pot entrar |
+| 2. Transferir | `occ files:transfer-ownership nuria marc` | Els fitxers passen a una carpeta «Transferred from nuria…» |
+| 3. Revisar amb el departament | — | Què es queda i què no |
+| 4. Eliminar | `occ user:delete nuria` | El directori desapareix del disc |
+
+Si el pas 4 es fa primer, no hi ha pas 2. Compte: transferir tampoc vol dir que tothom pugui llegir la feina de l'altre. Si hi ha carpetes personals, cal una norma escrita, coneguda abans.
+
+### Dimensionar una suite
+
+120 persones, quota de 20 GB, 35 % d'ús, 25 % per a versions i paperera:
+
+```text
+120 × 20 × 0,35 × 1,25 = 1 050 GB
+```
+
+Creixement del 20 % l'any: en tres anys, 1 050 × 1,2³ = **1 814 GB**. Còpies: com a mínim el mateix, i en un altre lloc.
+
+Per a l'edició en línia, es compten els documents oberts **alhora**, no les persones. Si en són 25, a uns 100 MB cadascun, 2,5 GB només per a l'editor, a part de la plataforma. És una xifra per començar: la bona surt de mesurar-ho amb els documents propis.
+
+### La pujada de l'oficina
+
+El servidor és a l'oficina, amb 600 Mbit/s de baixada i **50 de pujada**. Vint persones que treballen des de casa obren alhora un document de 10 MB:
+
+- 20 × 10 MB = 200 MB = 1 600 Mbit.
+- 1 600 / 50 = **32 segons**.
+
+La baixada de casa seva no hi té res a veure: el coll d'ampolla és la **pujada** del servidor.
+
+### Migrar d'un servei a un altre
+
+| Fase | Què es fa | Error típic |
+| --- | --- | --- |
+| 1. Inventari | Quines dades, de qui, quines comparticions | Oblidar formularis, macros i calendaris |
+| 2. Neteja | Esborrar duplicats i el que ja no cal | Traslladar deu anys de porqueria |
+| 3. Prova pilot | Un departament, dues setmanes | Triar els que mai es queixen |
+| 4. Trasllat | Per grups, amb l'origen en **només lectura** | Dos llocs editables: dues versions de tot |
+| 5. Suport | Guia, formació, algú a qui trucar | Un correu i prou |
+| 6. Tancament | Còpia final, baixa i **esborrat** a l'origen | Continuar pagant, o deixar-hi les dades |
+
+Les **comparticions** gairebé mai es traslladen soles: cal tornar-les a fer, i és un bon moment per tancar les que sobren.
+
+## Exercicis resolts
+
+??? example "1. Per què no puja?"
+    Un fitxer de 900 MB falla. Límits: proxy 1 GB, `LimitRequestBody` 1 GB, `upload_max_filesize` 2 GB, `post_max_size` 512 MB, quota lliure 5 GB. Quin és?
+
+    `post_max_size`: el cos sencer de la petició supera els 512 MB. Ha de ser **més gran** que `upload_max_filesize`. El client d'escriptori potser sí que el puja, perquè envia els fitxers a trossos: per això «a mi em va».
+
+??? example "2. Quina manera de compartir?"
+    a) El pressupost amb un client. b) Els horaris amb tota l'empresa. c) Les nòmines amb la gestoria, cada mes. d) El catàleg al web.
+
+    a) **Enllaç** amb contrasenya i caducitat, només lectura. b) Carpeta de **grup**, només lectura. c) **Compte de convidat** amb segon factor sobre una carpeta: un enllaç nou cada mes acaba reenviat. d) Enllaç obert, o millor, publicar-lo al web.
+
+??? example "3. Dues persones, un document"
+    L'Anna edita `pla.odt` amb el programa d'escriptori, sense connexió, al tren. En Pau l'edita al navegador. Què passa quan l'Anna es connecta?
+
+    El client veu que la versió del servidor ha canviat i en crea una **còpia en conflicte**. No es perd res, i algú ha d'ajuntar els canvis a mà. Si tots dos haguessin fet servir l'editor en línia, s'haurien fusionat sols.
+
+??? example "4. Segrest de fitxers"
+    A les 10 h un portàtil comença a xifrar la carpeta sincronitzada. A les 10.20 algú avisa. Hi ha versions, paperera i còpia nocturna. Ordena la resposta.
+
+    1. **Aïllar** el portàtil de la xarxa. 2. Bloquejar el compte i tancar-ne les sessions. 3. Veure quins fitxers s'han modificat entre les 10 i les 10.20. 4. Recuperar-ne la **versió anterior**; el que no surti, de la còpia, amb pèrdua de la feina del matí. 5. Reinstal·lar el portàtil. 6. Canviar la contrasenya. No s'engega cap client fins que el servidor estigui net.
 
 ## Preguntes de repàs
 

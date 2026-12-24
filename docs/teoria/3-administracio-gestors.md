@@ -276,6 +276,148 @@ L'adreça IP és una **dada personal**. S'anonimitza o es conserva poc temps, am
 
 Esborrar el fitxer dolent i continuar no serveix: gairebé sempre n'hi ha un altre.
 
+## Aprofundiment
+
+Tot el que surt aquí s'ha provat amb **WordPress 7.2**.
+
+### Els rols, comprovats
+
+| Rol | Capacitats | Editar un text d'altri | Publicar-ne un de propi |
+| --- | --- | --- | --- |
+| Subscriptor | 2 | — | — |
+| Col·laborador | 5 | **403** | **403** |
+| Autor | 10 | **403** | 201, creat |
+| Editor | 34 | 200, canviat | 201, creat |
+| Administrador | 61 | Sí | Sí |
+
+De l'editor a l'administrador hi ha 27 capacitats més, i són les que permeten **executar codi**: `install_plugins`, `edit_themes`. Un compte d'administració robat dona el servidor. Un d'edició tampoc és innocent: té `unfiltered_html`, i pot posar JavaScript en una pàgina i esperar que hi entri l'administradora.
+
+### Quan una extensió tomba el lloc
+
+S'activa una extensió que crida una funció inexistent:
+
+| Es demana | Resposta |
+| --- | --- |
+| La portada | 500, *There has been a critical error on this website* |
+| La pàgina d'entrada | **500**: tampoc s'hi pot entrar |
+
+No es pot desactivar des del navegador, perquè no hi ha navegador que valgui. Des del servidor:
+
+```bash
+$ wp plugin deactivate trencada --skip-plugins
+Success: Deactivated 1 of 1 plugins.
+```
+
+`--skip-plugins` és la clau: sense, WP-CLI carregaria també l'extensió trencada. Si no hi ha WP-CLI, es canvia el nom de la carpeta. WordPress també envia un enllaç de **recuperació** al correu de l'administrador… si el correu funciona.
+
+### Eliminar no vol dir netejar
+
+Una extensió crea una taula i una opció. Es desactiva i **s'elimina**:
+
+```bash
+$ wp plugin delete deixalla
+Deleted 'deixalla' plugin.
+$ wp option get deixalla_conf
+clau
+$ wp db query "SHOW TABLES LIKE '%deixalla%'"
+wp_deixalla
+```
+
+La configuració i la taula hi continuen, amb les dades personals que poguessin tenir. Abans de provar una extensió es fa en un altre entorn; després d'eliminar-la, es mira què ha deixat.
+
+### Canviar de domini: l'error clàssic
+
+WordPress desa algunes opcions **serialitzades**, amb la llargada de cada text al davant:
+
+```text
+s:34:"http://www.example.com:8081/horari"      34 caràcters
+```
+
+Es canvia l'adreça de dues maneres:
+
+| | Com queda | WordPress hi llegeix |
+| --- | --- | --- |
+| `UPDATE … REPLACE()` amb SQL | `s:34:"https://www.example.org/horari"` | `false`: **dada perduda** |
+| `wp search-replace` | `s:30:"https://www.example.org/horari"` | L'opció, correcta |
+
+La nova adreça té 30 caràcters i l'SQL ha deixat escrit 34. No surt cap error: simplement, el menú, el giny o la configuració **desapareixen**. Primer sempre `--dry-run`, que diu quants canvis farà i a quines taules.
+
+### Què surt d'una exportació
+
+Un lloc de prova exportat a WXR: 16 KB, cinc elements (entrades, pàgines i el menú). No hi havia ni opcions, ni usuaris amb contrasenya, ni extensions, ni cap imatge, només les seves adreces. És un **trasllat de textos**, no una còpia.
+
+### Llegir el registre d'accés
+
+```text
+203.0.113.9 - - [08/Mar/2027:03:12:01 +0100] "GET /?author=1 HTTP/1.1" 200 8120 "-" "curl/8.5"
+203.0.113.9 - - [08/Mar/2027:03:12:02 +0100] "POST /wp-login.php HTTP/1.1" 200 4310 "-" "curl/8.5"
+203.0.113.9 - - [08/Mar/2027:03:12:03 +0100] "POST /wp-login.php HTTP/1.1" 200 4310 "-" "curl/8.5"
+203.0.113.9 - - [08/Mar/2027:03:19:44 +0100] "POST /wp-login.php HTTP/1.1" 302 0 "-" "curl/8.5"
+203.0.113.9 - - [08/Mar/2027:03:19:51 +0100] "POST /wp-admin/update.php?action=upload-plugin HTTP/1.1" 200 5120 "-" "curl/8.5"
+203.0.113.9 - - [08/Mar/2027:03:20:02 +0100] "GET /wp-content/plugins/ajuda/x.php HTTP/1.1" 200 12 "-" "curl/8.5"
+```
+
+| Línia | Què explica |
+| --- | --- |
+| 1 | Busca el nom de l'administrador |
+| 2–3 | Prova contrasenyes. Un **200** al login vol dir que ha fallat: torna a mostrar el formulari |
+| 4 | **302**: ha entrat |
+| 5 | Puja una extensió pròpia |
+| 6 | Ja executa codi al servidor |
+
+Vuit minuts. Tres mesures haurien trencat la cadena en punts diferents: el límit d'intents (2), el segon factor (4) i el codi de només lectura (5).
+
+```bash title="Ordres que ajuden"
+awk '$9 == 404 {print $7}' access.log | sort | uniq -c | sort -rn | head     # enllaços trencats
+grep 'POST /wp-login.php' access.log | awk '{print $1}' | sort | uniq -c | sort -rn | head
+```
+
+### Un pla de còpies amb números
+
+Botiga amb 400 MB de base i 20 GB d'imatges, que creixen 1 GB al mes. Es pot perdre una hora de comandes i estar aturada quatre hores.
+
+| Element | Freqüència | Es conserva |
+| --- | --- | --- |
+| Base | **Cada hora** (RPO d'1 h) | 24 d'horàries i 30 de diàries |
+| Imatges | Diària, incremental | 30 dies |
+| Tot, fora | Diària | 12 mensuals |
+
+Espai de la base, comprimida a uns 80 MB: 54 × 80 = 4,3 GB. Restauració: 20 GB a 50 MB/s són **7 minuts** de còpia, i la resta és feina humana: muntar el servidor, importar, comprovar. Per això el RTO es **mesura** fent un simulacre, no dividint.
+
+### Actualitzar sense patir
+
+```bash
+$ wp core version && wp plugin list --update=available
+$ copia.sh /srv/www/wordpress /srv/copies
+$ wp maintenance-mode activate        # els visitants reben un 503
+$ wp plugin update --all && wp core update && wp core update-db
+$ wp maintenance-mode deactivate
+```
+
+En mode de manteniment el lloc respon **503**, que diu als cercadors «torna més tard». Amb un 200 i un text d'«estem de reformes», indexarien aquell text.
+
+## Exercicis resolts
+
+??? example "1. Triar rols"
+    a) Una becària escriu notícies que revisa la responsable. b) La responsable publica i corregeix les de tothom. c) Un proveïdor ha d'actualitzar les extensions una vegada. d) Un programa publica l'agenda cada dia.
+
+    a) **Col·laboradora**; si ha de pujar imatges, cal un rol propi amb `upload_files`. b) **Editora**. c) **Administrador** amb un compte nominal, segon factor i **data de baixa**. d) Un usuari propi amb rol **Autor** i una contrasenya d'aplicació.
+
+??? example "2. Investigar una entrada"
+    Trobes un administrador que ningú ha creat. Què mires i què fas?
+
+    1. Còpia de fitxers, base i registres tal com estan, i lloc aïllat. 2. Data d'alta (`user_registered`) i què hi ha als registres en aquell moment. 3. Fitxers modificats després, sobretot PHP a `uploads/`. 4. Restaurar d'una còpia **anterior**, actualitzar i tancar el forat. 5. Canviar totes les claus. Eliminar només l'usuari no serveix: qui l'ha creat pot tornar a fer-ho.
+
+??? example "3. RPO i RTO"
+    La còpia es fa a les 2 h i triga 40 minuts. El servidor cau a les 13 h i es detecta a les 13.30. Restaurar porta tres hores. Què s'ha perdut i quant ha durat l'aturada?
+
+    Dades: d'ençà de les **2 h**, 11 hores. Aturada: de les 13 h a les 16.30, **3,5 hores**. La detecció també compta. Per millorar l'aturada, primer es posa una alarma; per millorar la pèrdua, més freqüència.
+
+??? example "4. El feed extern"
+    La portada mostra les notícies d'un altre web. Un dia la portada triga 30 segons. Per què, i com s'evita?
+
+    L'altre web no respon i cada visita espera. Cal un **límit de temps** curt (3 s), una **cau** d'una hora, mostrar l'última versió desada si falla, i demanar-lo en una **tasca programada** i no durant la visita. El text que arriba es mostra escapat: si l'altre lloc és atacat, no ha d'injectar res al nostre.
+
 ## Preguntes de repàs
 
 ??? question "Quina diferència hi ha entre un rol i una capacitat?"

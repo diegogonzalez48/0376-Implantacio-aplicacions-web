@@ -94,7 +94,7 @@ Content-Length: 5120
 | `DELETE` | Eliminar | | 5xx | Error del servidor: 500, 502, 503, 504 |
 
 - **401**: no sé qui ets. **403**: sé qui ets, o tant és, i no pots.
-- **502** i **504**: el servidor web funciona, i el que hi ha al darrere no respon bé o no respon a temps.
+- **502**, **503** i **504**: el servidor web funciona, i el que hi ha al darrere no respon bé, no està disponible o no respon a temps. Si PHP-FPM està aturat, Nginx dona un 502 i Apache, un 503.
 
 HTTP/2 envia moltes peticions per una sola connexió. HTTP/3 fa el mateix sobre QUIC, que va per UDP. L'aplicació no canvia.
 
@@ -344,6 +344,148 @@ Ha de permetre **repetir-la** a una altra persona: versions, ordres, fitxers mod
 | *server reached pm.max_children* | S'han acabat els processos de PHP |
 | *upstream timed out* (Nginx) | El programa del darrere no ha respost a temps |
 | *Context: server config, virtual host* (manual d'Apache) | En quins llocs es pot posar la directiva |
+
+## Aprofundiment
+
+Les mesures d'aquest apartat són **reals**, fetes en una màquina virtual de dos nuclis amb Apache 2.4, PHP-FPM 8.3 i WordPress 7.2. En un altre equip els nombres canvien; les proporcions, no gaire.
+
+### Què decideix `pm.max_children`
+
+Primer cas: una pàgina que **espera** 0,2 segons, com quan crida un servei extern. Vint clients alhora:
+
+| Processos | Peticions per segon | Temps que veu la persona |
+| --- | --- | --- |
+| 5 | 24 | 0,80 s |
+| 20 | 90 | 0,20 s |
+
+La pàgina triga 0,2 s, però amb cinc processos la persona n'espera 0,8: els altres tres quarts són **cua**. El màxim teòric surt d'una divisió: 5 / 0,2 = 25 per segon.
+
+Segon cas: la portada de WordPress, que gasta **CPU**, amb els mateixos vint clients:
+
+| Processos | Peticions per segon | Temps típic |
+| --- | --- | --- |
+| 2 | 49 | 0,40 s |
+| 20 | 42 | 0,45 s |
+
+Aquí més processos ho **empitjoren**: es barallen per dos nuclis. Per tant:
+
+- Si les pàgines esperen (base de dades, xarxa), més processos ajuden, fins on arribi la memòria.
+- Si les pàgines calculen, només ajuden més nuclis o fer menys feina.
+
+Quan s'acaben els processos, el registre de FPM ho diu:
+
+```text
+WARNING: [pool www] server reached pm.max_children setting (2), consider raising it
+```
+
+«Consider raising it» és un consell, no una ordre: primer cal saber per què les pàgines triguen.
+
+### La memòria cau del codi
+
+La mateixa portada, amb OPcache i sense:
+
+| | Peticions per segon | Temps típic |
+| --- | --- | --- |
+| Sense OPcache | 9 | 208 ms |
+| **Amb OPcache** | **45** | **42 ms** |
+
+Cinc vegades més ràpid sense canviar ni una línia. Sense OPcache, PHP ha de llegir i compilar centenars de fitxers a **cada** visita.
+
+### Comprimir el que s'envia
+
+| | Bytes de l'HTML de la portada |
+| --- | --- |
+| Sense comprimir | 83 198 |
+| Amb gzip | **15 765** |
+
+Cal comprovar que la regla inclou tots els tipus. A la prova, el JavaScript **no** es va comprimir: la regla deia `application/javascript` i el servidor l'enviava com a `text/javascript`. Les imatges i els vídeos no s'han de comprimir: ja ho estan.
+
+### El mateix símptoma, causes diferents
+
+Cada avaria es va provocar expressament. Aquest és el codi que va veure el client i el que va quedar al registre:
+
+| Què es va fer | Codi | Registre |
+| --- | --- | --- |
+| Aturar PHP-FPM | **503** amb Apache, **502** amb Nginx | `attempt to connect to Unix domain socket … failed` |
+| Una pàgina més lenta que el límit | **504** | `The timeout specified has expired` |
+| Demanar un `.php` que no existeix | 404 | `Primary script unknown` |
+| Cridar una funció que no existeix | 500 | `Call to undefined function …` |
+| Passar de `memory_limit` | 500 | `Allowed memory size of … bytes exhausted` |
+| Treure el permís de lectura | 403 | `(13)Permission denied: … file permissions deny server access` |
+| Engegar un segon servidor al mateix port | No arrenca | `Address already in use: … could not bind to address` |
+
+Amb PHP-FPM aturat, les pàgines estàtiques continuaven donant **200**. Provar un fitxer `.html` i un `.php` diu, en deu segons, quina meitat falla.
+
+### Del codi a la causa
+
+```text
+La web falla
+├─ No respon res ──► nom, xarxa, port, servei aturat
+└─ Respon un codi
+   ├─ 403 ────────► permisos, o una regla Require
+   ├─ 404 ────────► DocumentRoot o reescriptura
+   ├─ 500 ────────► registre d'errors de PHP
+   ├─ 502 o 503 ──► PHP-FPM aturat, o sòcol equivocat
+   └─ 504 ────────► consulta o servei extern lent
+```
+
+### El lloc per defecte
+
+Si algú demana un nom que no existeix, respon el **primer** lloc. A la prova, WordPress va contestar a `qualsevol.example.org` amb una redirecció cap a aquell nom: confia en la capçalera `Host`. Per això el primer lloc ha de ser un que només digui que no:
+
+```apache title="000-buit.conf"
+<VirtualHost *:80>
+    ServerName buit.invalid
+    <Location "/">
+        Require all denied
+    </Location>
+</VirtualHost>
+```
+
+### Una imatge que s'executa
+
+Un fitxer que es diu `foto.jpg.php` comença amb els bytes d'un JPEG i continua amb codi PHP.
+
+| Prova | Resultat |
+| --- | --- |
+| L'ordre `file` | `JPEG image data` |
+| Obrir-lo al navegador, dins de `uploads/` | **S'executa** el codi |
+| El mateix, amb la regla que denega `.php` a `uploads/` | 403 |
+
+El servidor web no mira el contingut, mira l'**extensió**. La regla que impedeix executar res al directori de pujades és la que salva el servidor quan l'aplicació s'equivoca.
+
+### Prova de càrrega: com es fa bé
+
+1. Només contra servidors **propis**, i avisant.
+2. Mesurar primer amb **un** client: és el millor temps possible.
+3. Pujar: 2, 5, 10, 20, 50.
+4. Apuntar peticions per segon, percentil 95 i **errors**.
+5. Parar on les peticions deixen de créixer i el temps puja: aquell és el límit.
+6. Mirar **què** s'ha acabat: CPU, memòria, processos o connexions de la base.
+
+L'eina ha de ser en un altre equip: si comparteix la CPU amb el servidor, es mesura a si mateixa.
+
+## Exercicis resolts
+
+??? example "1. Dimensionar un servidor"
+    Una intranet rep, en hora punta, 30 peticions PHP per segon. Cada una triga 0,25 s i cada procés ocupa 70 MB. Quants processos i quanta memòria?
+
+    Processos ocupats alhora = 30 × 0,25 = **7,5**. Amb el doble de marge, **15**. Memòria: 15 × 70 = **1 050 MB** per a PHP, més el sistema i la base: una màquina de 4 GB. I cal comprovar que els nuclis arriben: si els 0,25 s són de CPU, 7,5 processos ocupen 7,5 nuclis.
+
+??? example "2. Quin codi, quina capa?"
+    a) `logo.svg` es veu i `index.php` dona 503. b) Tot el lloc dona 403 després de copiar fitxers com a `root`. c) Només l'informe anual dona 504. d) El navegador diu que no troba el servidor.
+
+    a) **PHP-FPM** aturat. b) **Permisos**: `www-data` no pot llegir. c) L'informe triga més que el límit: optimitzar-lo o fer-lo en segon pla; pujar el límit només amaga el problema. d) **DNS** o xarxa: la petició no ha arribat a Apache.
+
+??? example "3. El certificat equivocat"
+    Un servidor té `www` i `wiki`. En entrar a `wiki`, el navegador es queixa que el certificat és de `www`. Què ha passat?
+
+    No hi ha cap lloc HTTPS amb `ServerName wiki…` actiu, i ha respost el **primer** del port 443. Es comprova amb `apache2ctl -S`, que llista els llocs i quin és el primer, i s'activa amb `a2ensite wiki`.
+
+??? example "4. Quina versió?"
+    Una aplicació demana PHP 8.2 o 8.3. El servidor és Ubuntu 26.04, que porta PHP 8.5. Som a final de 2026. Opcions?
+
+    1. Buscar una versió de l'aplicació **compatible** amb 8.5: la millor. 2. Un **contenidor** amb 8.3, que té suport fins al 31/12/2027: temporal, amb data per marxar-ne. 3. La 8.2 **no**: s'acaba el 31/12/2026. 4. Si no hi ha cap versió prevista, l'aplicació està abandonada i cal substituir-la.
 
 ## Preguntes de repàs
 

@@ -452,6 +452,237 @@ Guardar el resultat d'una consulta cara evita repetir-la. El problema difícil �
 | **Consulta preparada** | Consulta analitzada abans de rebre els valors |
 | **SQLSTATE** | Codi d'error normalitzat de cinc caràcters |
 
+## Aprofundiment
+
+### Vint persones, un sol llibre
+
+Vint processos intenten endur-se **alhora** l'últim exemplar, contra una MariaDB real:
+
+| Manera | Ho aconsegueixen | Exemplars al final |
+| --- | --- | --- |
+| Consultar, comprovar i després restar | **20** | 0 |
+| `UPDATE … WHERE exemplars > 0` | **1** | 0 |
+
+En el primer cas vint persones tenen un comprovant del mateix llibre i la base diu 0: **sembla correcta**. Aquest error no surt mai provant amb un sol navegador, i surt el primer dia que hi ha gent.
+
+### L'índex, mesurat
+
+Taula de préstecs amb **500 000** files, en MariaDB:
+
+| Consulta | Sense índex | Amb índex |
+| --- | --- | --- |
+| Préstecs d'un soci | 47,9 ms | **0,12 ms** |
+| Llista de 50 llibres amb 51 consultes (N+1) | 2 545 ms | 3,1 ms |
+| La mateixa, amb una sola consulta | 741 ms | **0,42 ms** |
+
+`EXPLAIN` ho explica abans de mesurar res:
+
+| | `type` | `key` | `rows` |
+| --- | --- | --- | --- |
+| Sense índex | `ALL` | `NULL` | 498 757 |
+| Amb índex | `ref` | `p_soci` | **17** |
+
+L'índex guanya més que reescriure la consulta, i totes dues coses juntes, més encara. A canvi, cada índex ocupa espai i alenteix les altes: s'indexa el que surt als `WHERE` i als `JOIN`, no tot.
+
+### La pàgina 20 000
+
+| Manera de paginar | Primera pàgina | Pàgina 20 000 |
+| --- | --- | --- |
+| `LIMIT 20 OFFSET 400000` | 0,13 ms | **45,9 ms** |
+| `WHERE id > 400000 LIMIT 20` | 0,13 ms | 0,14 ms |
+
+`OFFSET` llegeix i llença 400 000 files. I aquí **l'índex no hi ajuda**: el temps és igual abans i després.
+
+### Una transacció també és velocitat
+
+2 000 altes:
+
+| | Temps |
+| --- | --- |
+| Una per una | 181 ms |
+| Totes dins d'una transacció | **78 ms** |
+
+Cada `COMMIT` obliga a escriure al disc de debò. Amb un disc més lent, la diferència és molt més gran.
+
+### Els missatges de la base
+
+| Es fa | SQLSTATE | Missatge real de MariaDB |
+| --- | --- | --- |
+| `DROP TABLE` amb el compte de la web | 42000 | `1142 DROP command denied to user 'bib'@'localhost'` |
+| Llegir `mysql.user` | 42000 | `1142 SELECT command denied …` |
+| Posar −1 exemplars | 23000 | `4025 CONSTRAINT … failed` |
+| Taula que no existeix | 42S02 | `1146 Table … doesn't exist` |
+| Dues transaccions que s'esperen | 40001 | `1213 Deadlock found when trying to get lock; try restarting transaction` |
+| Base aturada | HY000 | `[2002] Connection refused` |
+
+Les dues primeres són el **mínim privilegi** en acció: encara que hi hagués una injecció, no podria esborrar taules.
+
+El *deadlock* no és una avaria: el motor ha triat una transacció i l'ha desfet perquè l'altra pogués acabar. Es torna a intentar. S'evita tocant les taules i les files **sempre en el mateix ordre**.
+
+### Migracions que es poden repetir
+
+<!-- fitxer: migra.php -->
+```php title="migra.php"
+<?php
+declare(strict_types=1);
+$bd = require __DIR__ . '/bd.php';
+
+$migracions = [                                 // a la realitat, fitxers .sql numerats
+    '001-editorials' => 'CREATE TABLE editorials (id INTEGER PRIMARY KEY, nom TEXT NOT NULL UNIQUE)',
+    '002-llibre-editorial' => 'ALTER TABLE llibres ADD COLUMN editorial_id INTEGER REFERENCES editorials (id)',
+];
+
+$bd->exec('CREATE TABLE IF NOT EXISTS migracions (nom TEXT PRIMARY KEY)');
+$fetes = $bd->query('SELECT nom FROM migracions')->fetchAll(PDO::FETCH_COLUMN);
+$pendents = array_diff_key($migracions, array_flip($fetes));
+
+foreach ($pendents as $nom => $sql) {
+    $bd->beginTransaction();
+    $bd->exec($sql);
+    $bd->prepare('INSERT INTO migracions VALUES (?)')->execute([$nom]);
+    $bd->commit();
+    echo "Aplicada $nom\n";
+}
+echo count($pendents), " aplicades\n";
+```
+
+<!-- prova -->
+```bash
+$ php migra.php
+Aplicada 001-editorials
+Aplicada 002-llibre-editorial
+2 aplicades
+$ php migra.php
+0 aplicades
+```
+
+La segona vegada no fa res: es pot executar a cada desplegament sense por. SQLite i PostgreSQL poden desfer un `CREATE TABLE` dins d'una transacció; **MariaDB i MySQL no**, i si una migració falla a mitges cal arreglar-la a mà.
+
+### Una cerca ben feta
+
+La persona escriu un text, i pot escriure `%`, que per a `LIKE` vol dir «qualsevol cosa»:
+
+<!-- fitxer: cerca.php -->
+```php title="cerca.php"
+<?php
+declare(strict_types=1);
+$bd = require __DIR__ . '/bd.php';
+
+function cerca(PDO $bd, string $text): array
+{
+    $text = addcslashes(trim($text), '%_\\');
+    if (mb_strlen($text) < 2) {
+        return [];                              // una lletra tornaria mig catàleg
+    }
+    $c = $bd->prepare("SELECT titol FROM llibres WHERE titol LIKE ? ESCAPE '\\' ORDER BY titol LIMIT 20");
+    $c->execute(["%$text%"]);
+    return $c->fetchAll(PDO::FETCH_COLUMN);
+}
+
+foreach (['pas', '%%', "l'Anna", 'SQL'] as $text) {
+    echo "[$text] ", htmlspecialchars(implode(' | ', cerca($bd, $text))), "\n";
+}
+```
+
+<!-- prova -->
+```bash
+$ php cerca.php
+[pas] Criptografia pas a pas
+[%%]
+[l'Anna]
+[SQL] Bases de dades &lt;i&gt; SQL
+```
+
+`%%` no torna res, perquè s'ha buscat el signe de percentatge i no «tot». L'apòstrof no trenca la consulta. I el títol amb etiqueta surt escapat: dada de la base també vol dir dada **de fora**.
+
+### `IN` amb una llista
+
+<!-- fitxer: llista-in.php -->
+```php title="llista-in.php"
+<?php
+declare(strict_types=1);
+$bd = require __DIR__ . '/bd.php';
+
+$ids = array_filter([1, '3', '4 OR 1=1', -2], fn($v) => filter_var($v, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]));
+$ids = array_values($ids);
+$interrogants = implode(', ', array_fill(0, count($ids), '?'));
+$c = $bd->prepare("SELECT id, titol FROM llibres WHERE id IN ($interrogants) ORDER BY id");
+$c->execute($ids);
+echo $interrogants, "\n";
+foreach ($c as $f) {
+    echo $f['id'], ' ', $f['titol'], "\n";
+}
+```
+
+<!-- prova -->
+```bash
+$ php llista-in.php
+?, ?
+1 Xarxes per a tothom
+3 Criptografia pas a pas
+```
+
+El text de la consulta només conté interrogants que hem escrit nosaltres. Si la llista queda buida, `IN ()` és un error de sintaxi a MariaDB: cal tornar abans.
+
+### Un informe sense N+1
+
+<!-- fitxer: informe.php -->
+```php title="informe.php"
+<?php
+declare(strict_types=1);
+$bd = require __DIR__ . '/bd.php';
+
+$sql = 'SELECT l.titol, l.exemplars, count(p.id) AS prestecs
+          FROM llibres l LEFT JOIN prestecs p ON p.llibre_id = l.id
+         GROUP BY l.id ORDER BY prestecs DESC, l.titol';
+foreach ($bd->query($sql) as $f) {
+    printf("%-24s %d en préstec, %d a la prestatgeria\n", $f['titol'], $f['prestecs'], $f['exemplars']);
+}
+```
+
+<!-- prova -->
+```bash
+$ php informe.php
+Linux de cap a peus      1 en préstec, 0 a la prestatgeria
+Bases de dades <i> SQL   0 en préstec, 0 a la prestatgeria
+Criptografia pas a pas   0 en préstec, 2 a la prestatgeria
+Xarxes per a tothom      0 en préstec, 3 a la prestatgeria
+```
+
+`LEFT JOIN` conserva els llibres sense cap préstec; amb `JOIN`, desapareixerien de l'informe. I s'ha de comptar `p.id`, no `*`: `count(*)` donaria 1 als llibres que no en tenen cap.
+
+## Exercicis resolts
+
+??? example "1. Arregla la consulta"
+    ```php
+    $bd->query("UPDATE socis SET nom = '{$_POST['nom']}' WHERE correu = '{$_POST['correu']}'");
+    echo 'Desat';
+    ```
+
+    Problemes: injecció als **dos** valors, el correu el tria qui envia el formulari (pot canviar el nom d'un altre), no hi ha testimoni CSRF ni validació, i diu «Desat» encara que no hagi canviat res.
+
+    ```php
+    $c = $bd->prepare('UPDATE socis SET nom = ? WHERE correu = ?');
+    $c->execute([$nom, $_SESSION['correu']]);      // el de la sessió, no el del formulari
+    ```
+
+    El nom s'ha validat abans, i després es redirigeix amb un 303. Compte amb `rowCount()`: a MariaDB, tornar a desar el mateix nom dona 0 files modificades, i no és cap error.
+
+??? example "2. Quins índexs?"
+    La taula `prestecs` té un milió de files. Consultes: a) `WHERE soci = ?`, mil vegades per minut; b) `WHERE soci = ? AND dia > ?`; c) `WHERE YEAR(dia) = 2027`, un cop l'any. Quins crees?
+
+    Un de compost, `(soci, dia)`: serveix per a **a** i per a **b**, perquè `soci` és al davant. Per a la **c** no cal: una consulta anual pot trigar. A més, una funció sobre la columna no aprofita l'índex; caldria escriure `dia >= '2027-01-01' AND dia < '2028-01-01'`.
+
+??? example "3. Permisos"
+    Tres programes: la web pública (catàleg i reserves), l'informe mensual i el desplegament. Quins permisos dones?
+
+    **Web**: `SELECT` al catàleg; `SELECT` i `INSERT` a reserves, i `UPDATE` només si les pot canviar. **Informe**: `SELECT`, i millor sobre vistes sense dades personals. **Desplegament**: `CREATE`, `ALTER`, `INDEX`, `DROP`; només s'usa en desplegar i la seva contrasenya no és al servidor web.
+
+??? example "4. Va lent només els dilluns"
+    Els dilluns a les 9 h la web triga 8 segons. La CPU del servidor web és al 10 %, tots els processos de PHP estan ocupats i el registre de consultes lentes mostra un informe de 40 segons sobre `prestecs`. Què passa?
+
+    Algú genera l'informe setmanal a l'hora punta. Els processos de PHP **esperen la base** i s'acaben, encara que la CPU estigui descansada. Ara: fer l'informe de matinada. Després: índex adequat o taula de resum. Pujar `pm.max_children` enviaria encara més consultes a una base que ja no pot.
+
 ## Preguntes de repàs
 
 ??? question "Una aplicació concatena un número: `WHERE id = $id`. Com que no hi ha cometes, és segura?"

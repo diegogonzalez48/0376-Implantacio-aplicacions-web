@@ -463,8 +463,8 @@ Després de desar, el servidor respon **303** cap a una altra pàgina. Si la per
 | Comprovació | Per què |
 | --- | --- |
 | Mida | Omplir el disc |
-| Contingut real, amb `finfo` | El nom i el tipus que diu el navegador es poden falsejar |
-| Nom nou, generat | `../../index.php` |
+| Contingut, amb `finfo` | El tipus que diu el navegador es pot falsejar. Tampoc no n'hi ha prou: vegeu l'aprofundiment |
+| Nom i **extensió** nous, triats per nosaltres | `../../index.php`, `foto.jpg.php` |
 | Desar fora del directori públic | Que no s'executi |
 
 ### CSRF
@@ -554,7 +554,7 @@ session_regenerate_id(true);      // en entrar: identificador nou
 | Atac | Defensa |
 | --- | --- |
 | **Robatori** de l'identificador | HTTPS, `HttpOnly`, caducitat |
-| **Fixació**: l'atacant en posa un que ja coneix | Regenerar-lo en entrar |
+| **Fixació**: l'atacant en posa un que ja coneix | Regenerar-lo en entrar, i `session.use_strict_mode=1` |
 | Sessió oblidada | Caducitat per inactivitat i botó de sortir |
 
 L'**aïllament** entre usuaris es comprova amb dos navegadors: el que fa un no ha d'aparèixer a l'altre. L'aïllament entre **aplicacions** es fa amb usuaris del sistema i directoris de sessió diferents.
@@ -603,6 +603,287 @@ $ php -d memory_limit=64M -r 'echo ini_get("memory_limit"), "\n";'
 ### Injecció d'ordres
 
 Passar una dada de fora a `exec()` o `shell_exec()` permet afegir-hi una altra ordre amb `;`. Gairebé sempre hi ha una funció de PHP que fa el mateix sense obrir un terminal.
+
+## Aprofundiment
+
+### Comparacions que enganyen
+
+<!-- fitxer: enganys.php -->
+```php title="enganys.php"
+<?php
+var_dump('0e12345' == '0e67890');              // dos textos ben diferents
+var_dump(in_array('1abc', [1, 2, 3]));
+var_dump(in_array('1', [1, 2, 3], strict: true));
+var_dump(empty('0'));                          // un zero escrit per l'usuari
+var_dump('' ?? 'buit', '' ?: 'buit');
+```
+
+<!-- prova -->
+```bash
+$ php enganys.php
+bool(true)
+bool(false)
+bool(false)
+bool(true)
+string(0) ""
+string(4) "buit"
+```
+
+| Línia | Explicació |
+| --- | --- |
+| 1 | Tots dos semblen nombres (0 × 10ⁿ), i `==` els compara com a zero |
+| 2 | Des de PHP 8, `'1abc'` ja no es converteix en 1. En versions antigues sortia `true` |
+| 3 | Amb `strict: true` també compta el tipus: `'1'` no és `1` |
+| 4 | `empty` considera buit el text `'0'`: un formulari que demana «quants fills» rebutjaria el zero |
+| 5 | `??` mira si és `null`; `?:` mira si és «fals» |
+
+La regla: `===`, `in_array(…, strict: true)` i `=== ''`. Per comparar secrets, `hash_equals()`.
+
+### Una pujada segura
+
+El fitxer d'aquest exemple comença amb els bytes d'un JPEG i a dins hi porta codi:
+
+<!-- fitxer: pujada.php -->
+```php title="pujada.php"
+<?php
+declare(strict_types=1);
+
+const PERMESOS = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf'];
+
+function nom_segur(string $fitxer): ?string
+{
+    $tipus = (new finfo(FILEINFO_MIME_TYPE))->file($fitxer);
+    $extensio = PERMESOS[$tipus] ?? null;
+    return $extensio === null ? null : bin2hex(random_bytes(8)) . ".$extensio";
+}
+
+file_put_contents('foto.jpg.php', "\xFF\xD8\xFF\xE0\x00\x10JFIF\x00<?php echo 'codi';");
+file_put_contents('nota.txt', 'hola');
+
+echo (new finfo(FILEINFO_MIME_TYPE))->file('foto.jpg.php'), "\n";
+echo preg_replace('/^\w{16}/', '(aleatori)', nom_segur('foto.jpg.php')), "\n";
+var_dump(nom_segur('nota.txt'));
+```
+
+<!-- prova -->
+```bash
+$ php pujada.php
+image/jpeg
+(aleatori).jpg
+NULL
+```
+
+`finfo` s'ha **deixat enganyar**: diu que és un JPEG. El que ens salva és que el fitxer es desa amb un nom nou i amb **la nostra extensió**, `.jpg`, i el servidor web ja no l'executarà. Si a més es desa fora del directori públic, hi ha dues barreres.
+
+### Testimoni contra CSRF
+
+<!-- fitxer: csrf.php -->
+```php title="csrf.php"
+<?php
+declare(strict_types=1);
+
+function testimoni(array &$sessio): string
+{
+    return $sessio['csrf'] ??= bin2hex(random_bytes(32));
+}
+
+function es_nostre(array $sessio, mixed $rebut): bool
+{
+    return is_string($rebut) && isset($sessio['csrf']) && hash_equals($sessio['csrf'], $rebut);
+}
+
+$sessio = [];                                  // a la web, $_SESSION
+$bo = testimoni($sessio);
+var_dump(strlen($bo), es_nostre($sessio, $bo));
+var_dump(es_nostre($sessio, 'inventat'), es_nostre($sessio, null), es_nostre($sessio, ['x']));
+```
+
+<!-- prova -->
+```bash
+$ php csrf.php
+int(64)
+bool(true)
+bool(false)
+bool(false)
+bool(false)
+```
+
+El formulari porta el valor en un camp ocult. Una altra web pot enviar el formulari, però **no pot llegir** aquest valor. Els dos últims casos importen: el camp pot faltar o arribar com a vector, i el programa no ha de petar.
+
+### El de l'altre
+
+La fallada IDOR i la correcció, l'una al costat de l'altra:
+
+<!-- fitxer: propietat.php -->
+```php title="propietat.php"
+<?php
+declare(strict_types=1);
+
+const PRESTECS = [17 => ['soci' => 'nuria', 'llibre' => 'Xarxes'], 18 => ['soci' => 'marc', 'llibre' => 'Linux']];
+
+function malament(int $id): string
+{
+    return PRESTECS[$id]['llibre'] ?? '404';
+}
+
+function be(int $id, string $soci): string
+{
+    $p = PRESTECS[$id] ?? null;
+    return $p !== null && $p['soci'] === $soci ? $p['llibre'] : '404';
+}
+
+echo 'Malament, la nuria demana el 18: ', malament(18), "\n";
+echo 'Bé, la nuria demana el 18: ', be(18, 'nuria'), "\n";
+echo 'Bé, la nuria demana el 17: ', be(17, 'nuria'), "\n";
+```
+
+<!-- prova -->
+```bash
+$ php propietat.php
+Malament, la nuria demana el 18: Linux
+Bé, la nuria demana el 18: 404
+Bé, la nuria demana el 17: Xarxes
+```
+
+La resposta és **404** i no 403: un 403 confirmaria que el préstec 18 existeix.
+
+### Robar una sessió sense saber la contrasenya
+
+Prova real, amb la configuració de PHP per defecte:
+
+| Pas | Qui | Què passa |
+| --- | --- | --- |
+| 1 | Atacant | Tria un identificador, `aaaa…`, i aconsegueix que la víctima el faci servir |
+| 2 | Víctima | Entra amb la seva contrasenya. PHP **accepta** aquell identificador |
+| 3 | Atacant | Demana la pàgina amb `aaaa…` i el servidor contesta: `nuria` |
+
+És la **fixació de sessió**. Dues línies la tanquen: `session_regenerate_id(true)` en entrar i `session.use_strict_mode=1`, que fa rebutjar els identificadors que no ha creat el servidor. A PHP ve **desactivat**.
+
+```ini title="Sessions, com haurien de ser"
+session.use_strict_mode = 1
+session.cookie_httponly = 1
+session.cookie_secure   = 1
+session.cookie_samesite = Lax
+```
+
+### Per què ha de ser lent
+
+Temps de calcular **un** resum, mesurat al laboratori:
+
+| Funció | Temps | Intents per segon, amb un sol nucli |
+| --- | --- | --- |
+| MD5 | — | 6 100 000 |
+| SHA-256 | — | 2 700 000 |
+| bcrypt, cost 10 | 60 ms | 17 |
+| bcrypt, cost 12 | 239 ms | **4** |
+| bcrypt, cost 14 | 953 ms | 1 |
+
+Cada unitat de cost dobla el temps. Una persona no nota 0,2 segons en entrar; qui ha robat la base passa de milions d'intents a quatre. Amb targetes gràfiques les xifres pugen molt per a MD5 i ben poc per a bcrypt. Des de PHP 8.4, el cost per defecte és 12.
+
+### Proves en vint línies
+
+<!-- fitxer: prova-retard.php -->
+```php title="prova-retard.php"
+<?php
+declare(strict_types=1);
+
+function dies_retard(string $prestat, string $avui, int $termini = 21): int
+{
+    $limit = (new DateTimeImmutable($prestat))->modify("+$termini days");
+    $dia = new DateTimeImmutable($avui);
+    return $dia > $limit ? $limit->diff($dia)->days : 0;
+}
+
+$casos = [
+    'el mateix dia'      => ['2027-03-01', '2027-03-01', 0],
+    'just el límit'      => ['2027-03-01', '2027-03-22', 0],
+    'un dia tard'        => ['2027-03-01', '2027-03-23', 1],
+    'any de traspàs'     => ['2028-02-10', '2028-03-03', 1],
+    'canvi d\'any'       => ['2026-12-20', '2027-01-12', 2],
+];
+foreach ($casos as $nom => [$prestat, $avui, $esperat]) {
+    $surt = dies_retard($prestat, $avui);
+    echo $surt === $esperat ? 'BÉ ' : 'MAL', " $nom: $surt\n";
+}
+```
+
+<!-- prova -->
+```bash
+$ php prova-retard.php
+BÉ  el mateix dia: 0
+BÉ  just el límit: 0
+BÉ  un dia tard: 1
+BÉ  any de traspàs: 1
+BÉ  canvi d'any: 2
+```
+
+Els casos bons són als **límits**: zero, just el màxim, un més, i les dates estranyes. Els errors de lògica viuen allà.
+
+### Els deu riscos més importants
+
+La llista **OWASP Top 10** de 2025 i on es treballa:
+
+| | Risc | On |
+| --- | --- | --- |
+| A01 | Control d'accés trencat | 5.11, IDOR |
+| A02 | Configuració insegura | 1.5, 5.13 |
+| A03 | Cadena de subministrament del programari | 1.5, 3.4 |
+| A04 | Fallades criptogràfiques | 5.10 |
+| A05 | Injecció | 5.2, 6.8 |
+| A06 | Disseny insegur | 7.1 |
+| A07 | Fallades d'autenticació | 5.10, 5.12 |
+| A08 | Integritat del programari i de les dades | 2.4, 7.5 |
+| A09 | Registre i alertes insuficients | 3.3 |
+| A10 | Mala gestió de les condicions excepcionals | 5.8 |
+
+## Exercicis resolts
+
+??? example "1. Troba els errors"
+    ```php
+    <?php
+    $nom = $_GET['nom'];
+    echo "<h1>Hola, $nom</h1>";
+    if ($_COOKIE['rol'] == 'admin') {
+        include $_GET['pagina'] . '.php';
+    }
+    ```
+
+    Cinc: 1. `$_GET['nom']` pot no existir. 2. S'escriu **sense escapar** (XSS). 3. El rol ve d'una **galeta**, que l'usuari pot canviar. 4. Un `include` amb un nom de fora permet carregar fitxers que no toquen: cal una llista tancada. 5. `==` en lloc de `===`.
+
+??? example "2. Escriu la funció"
+    Fes `inicials`, que de «Núria Òdena  Puig» torni «NÒP».
+
+    <!-- fitxer: inicials.php -->
+    ```php title="inicials.php"
+    <?php
+    declare(strict_types=1);
+
+    function inicials(string $nom): string
+    {
+        $paraules = preg_split('/\s+/u', trim($nom), flags: PREG_SPLIT_NO_EMPTY);
+        return implode('', array_map(fn(string $p): string => mb_strtoupper(mb_substr($p, 0, 1)), $paraules));
+    }
+
+    echo inicials('Núria Òdena  Puig'), ' ', inicials('marc'), ' [', inicials('  '), "]\n";
+    ```
+
+    <!-- prova -->
+    ```bash
+    $ php inicials.php
+    NÒP M []
+    ```
+
+    Amb `substr` en lloc de `mb_substr`, la «Ò» sortiria tallada per la meitat. L'expressió `\s+` resol els dos espais seguits, i el text buit no dona cap error.
+
+??? example "3. Galeta, sessió o base?"
+    On desaries: a) el tema fosc; b) el rol; c) la cistella d'una botiga que s'ha de conservar un mes; d) un avís de «desat correctament».
+
+    a) **Galeta**: si la canvia, només s'afecta a si mateix. b) **Sessió**, llegit de la base en entrar. c) **Base de dades**, amb un identificador aleatori a la galeta. d) **Sessió**, i s'elimina després de mostrar-lo.
+
+??? example "4. Per què es desa dues vegades?"
+    Una persona recarrega la pàgina després d'enviar una reserva i n'apareixen dues. Després de posar una redirecció, encara passa quan fa doble clic al botó. Per què?
+
+    La redirecció 303 resol la **recàrrega**. El doble clic envia **dos** formularis abans que arribi cap resposta. Cal un testimoni d'un sol ús o una restricció `UNIQUE` a la base. Desactivar el botó amb JavaScript ajuda, però no ho garanteix.
 
 ## Preguntes de repàs
 

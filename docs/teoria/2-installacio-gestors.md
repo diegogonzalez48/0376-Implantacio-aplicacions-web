@@ -301,6 +301,143 @@ Es pondera cada criteri abans de mirar els productes, no després:
 | **Slug** | La part de l'adreça que identifica un contingut: `qui-som` |
 | **Multilloc** | Una instal·lació amb diversos webs |
 
+## Aprofundiment
+
+Les dades d'aquest apartat són d'un **WordPress 7.2** acabat d'instal·lar en un servidor de proves.
+
+### Què hi ha en un gestor buit?
+
+| Element | Quantitat |
+| --- | --- |
+| Fitxers | Uns 3 700, dels quals 1 490 són PHP |
+| Taules | 12 |
+| Files a `wp_options` | 128 |
+| Usuaris | 1 |
+| Entrades i pàgines d'exemple | 3 |
+
+Són milers de fitxers de codi que no hem escrit i que cal **mantenir al dia**, encara que només es publiqui una pàgina.
+
+### Cada vegada que es desa
+
+Es crea una pàgina i es modifica quatre vegades:
+
+| `post_type` | Files |
+| --- | --- |
+| `page` o `post` | 1 |
+| `revision` | **4** |
+
+Les revisions són útils per tornar enrere i fan créixer la base sense que ningú ho noti. Es limiten amb una línia a la configuració:
+
+```php
+define( 'WP_POST_REVISIONS', 10 );
+```
+
+### Què ensenya sense que li ho preguntin
+
+| Es demana, sense cap sessió | Respon |
+| --- | --- |
+| `/?rest_route=/wp/v2/users` | `{"id":1,"name":"gestio","slug":"gestio"}` |
+| Entrar amb `gestio` i una clau dolenta | *The password you entered for the username **gestio** is incorrect* |
+| Entrar amb `ningu` | *The username **ningu** is not registered on this site* |
+| L'HTML de la portada | `<meta name="generator" content="WordPress 7.2" />` |
+| `/readme.html` | 200 |
+
+Els dos missatges d'entrada són **diferents**: provant noms se sap quins existeixen. Conèixer l'usuari no és entrar, però estalvia mitja feina. Per això calen contrasenyes llargues, segon factor i límit d'intents, i no confiar que ningú no sàpiga el nom.
+
+### La còpia que publica la contrasenya
+
+Algú, abans de tocar la configuració, en fa una còpia: `wp-config.php.bak`.
+
+| Es demana | Què es veu |
+| --- | --- |
+| `/wp-config.php` | Res: PHP l'executa i no escriu cap text |
+| `/wp-config.php.bak` | **Tot el fitxer**, amb `DB_PASSWORD` |
+
+L'extensió ja no és `.php`, i el servidor l'envia com a text. El mateix passa amb `.old`, `.save`, `~`, `.zip` i `.sql`. Tres defenses: no fer còpies **dins** del directori públic, denegar aquestes extensions, i guardar la configuració fora.
+
+### Quant guanya la cau de pàgina
+
+| | Peticions per segon | Primer byte |
+| --- | --- | --- |
+| Portada feta per WordPress | 47 | 52 ms |
+| La mateixa portada, desada com a fitxer | **13 956** | 0,4 ms |
+
+Unes 300 vegades més. És el motiu pel qual un web petit pot aguantar que el citin a la televisió, i una botiga, on cada persona veu la seva cistella, no pot fer el mateix a totes les pàgines.
+
+### El pes de les imatges
+
+Una imatge amb molts matisos, com una foto:
+
+| Versió | Pes |
+| --- | --- |
+| 4 000 px, JPEG, tal com surt de la càmera | 2 051 KB |
+| 1 600 px, JPEG | 193 KB |
+| 1 600 px, WebP | 102 KB |
+| 800 px, WebP (mòbil) | **46 KB** |
+
+Amb deu fotos, la pàgina passa de 20 MB a mig. En un mòbil amb 10 Mbit/s: de 16 segons a menys de mig.
+
+### Tres tipus, tres superfícies d'atac
+
+| Pregunta | WordPress | DokuWiki | Generador estàtic |
+| --- | --- | --- | --- |
+| Hi ha base de dades? | Sí | No | No |
+| Hi ha codi al servidor? | Sí | Sí | **No** |
+| Hi ha pàgina d'entrada? | Sí | Sí | No |
+| Què pot fallar? | Nucli, extensions, tema, claus, base | Nucli, extensions, claus | El servidor web i el repositori |
+| Qui hi pot publicar? | Qualsevol, amb un editor visual | Qualsevol, amb una sintaxi senzilla | Qui sàpiga fer servir Git |
+
+Més funcions volen dir més coses per vigilar. La pregunta no és quin és el més segur, sinó quin és el **més senzill que fa el que cal**.
+
+### El cost de debò
+
+Web corporatiu durant tres anys:
+
+| Concepte | Càlcul | Total |
+| --- | --- | --- |
+| Allotjament | 15 € × 36 | 540 € |
+| Domini | 12 € × 3 | 36 € |
+| Dues extensions de pagament | 2 × 60 € × 3 | 360 € |
+| Disseny inicial | 20 h × 35 € | 700 € |
+| **Manteniment** | 2 h al mes × 36 × 35 € | **2 520 €** |
+| | | **4 156 €** |
+
+El programa costa zero i el 60 % de la despesa és **manteniment**. Un pressupost que no l'inclou és un web abandonat d'aquí a un any.
+
+### Checklist abans de publicar
+
+- [ ] Cap `readme.html`, còpia ni instal·lador accessible.
+- [ ] `DISALLOW_FILE_EDIT` activat i depuració desactivada.
+- [ ] Segon factor per a administració.
+- [ ] El servidor només pot escriure a `uploads/`, i allà no s'executa PHP.
+- [ ] Temes i extensions que no es fan servir, eliminats.
+- [ ] Còpia programada, i **restaurada** una vegada.
+- [ ] Correu de recuperació provat.
+- [ ] Indexació activada.
+- [ ] Avís legal, privacitat i galetes.
+
+## Exercicis resolts
+
+??? example "1. Triar el tipus"
+    a) Documentació tècnica d'un departament, escrita per vuit tècnics que fan servir Git. b) Una botiga amb 300 productes. c) El reglament d'un club, que canvia un cop l'any. d) Apunts, tasques i notes d'una escola.
+
+    a) **Generador estàtic** o wiki. b) **Botiga** (PrestaShop, WooCommerce). c) Una **pàgina estàtica**: un gestor seria manteniment per res. d) **LMS** (Moodle): un generalista no té lliuraments ni qualificacions.
+
+??? example "2. El fitxer oblidat"
+    Al registre veus `GET /wp-config.php.bak … 200 3214`. Què fas i en quin ordre?
+
+    1. **Eliminar** el fitxer. 2. Canviar la contrasenya de la base i les claus de les galetes: s'ha de suposar que les tenen. 3. Buscar al registre qui l'ha demanat, des de quan, i què més ha fet aquella adreça. 4. Comprovar que la base **no** és accessible des de fora. 5. Revisar usuaris administradors i fitxers modificats. 6. Regla que denegui aquestes extensions. Si hi ha indicis que han arribat a dades personals, s'avalua com a bretxa.
+
+??? example "3. La portada és lenta"
+    LCP de 6 s. TTFB de 0,2 s. L'inspector mostra 9 MB en cinc imatges. Instal·les una extensió de cau?
+
+    No és el problema: el servidor respon en 0,2 s. Cal **reduir les imatges**: mida que es mostra, WebP, i carregar més tard les que no es veuen d'entrada (la principal, no). La cau ajudaria si el TTFB fos de 2 segons.
+
+??? example "4. Llicències"
+    Una empresa modifica una extensió GPL de WordPress. a) La fa servir al seu web. b) La ven a un client. c) Vol prohibir al client que la comparteixi.
+
+    a) Pot, sense publicar res. b) Pot **vendre-la**: ha de donar-li també el codi i la llicència GPL. c) **No pot**: la GPL dona al client el dret de redistribuir-la. El que pot vendre és el suport i les actualitzacions.
+
 ## Preguntes de repàs
 
 ??? question "Un ajuntament vol publicar notícies, tràmits en tres idiomes i dades obertes, amb circuits d'aprovació. Quin tipus de gestor miraries?"

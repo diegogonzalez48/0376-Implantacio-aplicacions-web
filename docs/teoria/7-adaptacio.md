@@ -309,6 +309,205 @@ Una extensió de WordPress que es **distribueix** ha de ser compatible amb la GP
 | **Regressió** | Error nou en una cosa que ja funcionava |
 | **Bifurcació** (*fork*) | Còpia d'un projecte que segueix pel seu compte |
 
+## Aprofundiment
+
+Les proves d'aquest apartat s'han fet amb **WordPress 7.2** i el seu tema per defecte.
+
+### Els ganxos, en directe
+
+L'entrada es titula «Horari». Tres filtres sobre el mateix títol, escrits en aquest ordre:
+
+```php
+add_filter('the_title', fn($t) => "$t [A]", 20);
+add_filter('the_title', fn($t) => "$t [B]", 5);
+add_filter('the_title', fn($t) => "$t [C]");        // sense nombre: 10
+```
+
+| Què es veu | Per què |
+| --- | --- |
+| `Horari [B] [C] [A]` | S'executen per **prioritat** (5, 10, 20), no per ordre d'escriptura |
+
+I l'error més típic:
+
+```php
+add_filter('the_title', function ($t) { $t = strtoupper($t); });      // falta el return
+```
+
+Resultat: el títol surt **buit** a tot el web. Cap error, cap avís, cap línia al registre.
+
+### Un nonce no és un permís
+
+Una extensió desa un avís que surt a la portada. Només comprova el *nonce*. Ho prova una **subscriptora**, el rol més baix:
+
+| Petició | Sense comprovar el permís | Amb `current_user_can('manage_options')` |
+| --- | --- | --- |
+| Sense *nonce* | 403 | 403 |
+| Subscriptora amb un *nonce* vàlid | **200: l'avís canvia** | 403, *No tens permís* |
+
+El *nonce* era correcte: el formulari era en una pàgina que ella podia veure. Demostra que la petició ve del formulari, i res sobre qui és. Les dues línies, sempre juntes:
+
+```php
+check_admin_referer('desa_avis');
+if (!current_user_can('manage_options')) { wp_die('No tens permís', 403); }
+```
+
+### «He canviat el fitxer i no passa res»
+
+1. Algú edita el peu des de *Aparença → Editor* i desa. WordPress crea una fila a `wp_posts`, de tipus `wp_template_part`.
+2. Es canvia `parts/footer.html` al tema fill.
+3. La web continua mostrant el peu **de la base**.
+
+```bash
+$ wp post list --post_type=wp_template_part --fields=ID,post_name
+$ wp post delete 15 --force      # torna a manar el fitxer
+```
+
+Abans d'eliminar-lo es mira què hi ha: potser és la versió bona, i la que cal corregir és la del fitxer. L'equip ha d'acordar **un sol lloc** on es canvien les plantilles.
+
+### Per què no s'edita el tema original
+
+En Marc afegeix una línia al `functions.php` del tema per defecte. Al cap d'una setmana, s'actualitza el tema:
+
+| | La línia d'en Marc |
+| --- | --- |
+| Abans d'actualitzar | Hi és |
+| Després | **Ha desaparegut** |
+
+Sense avís. Amb un tema fill, hi continuaria. Per detectar canvis d'aquesta mena al nucli, `wp core verify-checksums`; per als temes, tenir-los en un repositori i mirar `git status`.
+
+### Contrast, calculat
+
+| Text | Fons | Contrast | Text normal (4,5) | Text gran (3) |
+| --- | --- | --- | --- | --- |
+| Blau `#1a5fb4` | Blanc | 6,29 | Sí | Sí |
+| Gris `#767676` | Blanc | 4,54 | Just | Sí |
+| Vermell `#e01b24` | Blanc | 4,83 | Sí | Sí |
+| Gris `#999999` | Blanc | 2,85 | **No** | **No** |
+| Groc `#ffcc00` | Blanc | 1,51 | **No** | **No** |
+| Groc `#ffcc00` | Fosc `#222222` | 10,52 | Sí | Sí |
+
+El groc corporatiu no és dolent: ho és sobre blanc. El gris clar «elegant» és l'error més repetit als webs, i deixa fora qui té la vista cansada o el mòbil al sol.
+
+### Una extensió completa, peça per peça
+
+Objectiu: que l'horari de la biblioteca es pugui canviar sense tocar codi.
+
+```php title="Desar l'opció amb seguretat"
+add_action('admin_menu', fn() => add_options_page(
+    'Horari', 'Horari', 'manage_options', 'biblioteca-horari', __NAMESPACE__ . '\pagina'
+));
+
+add_action('admin_init', fn() => register_setting('biblioteca', 'biblioteca_horari', [
+    'type'              => 'string',
+    'sanitize_callback' => 'sanitize_text_field',
+    'default'           => 'De 9 a 20 h',
+]));
+
+function pagina(): void
+{
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+    echo '<div class="wrap"><h1>Horari</h1><form method="post" action="options.php">';
+    settings_fields('biblioteca');                      // hi posa el nonce
+    printf('<input name="biblioteca_horari" value="%s">', esc_attr(get_option('biblioteca_horari')));
+    submit_button();
+    echo '</form></div>';
+}
+```
+
+```php title="uninstall.php"
+<?php
+defined('WP_UNINSTALL_PLUGIN') || exit;
+delete_option('biblioteca_horari');
+```
+
+| Pregunta | On es respon |
+| --- | --- |
+| Pot fer-ho? | `manage_options`, al menú i a la pàgina |
+| Ve del nostre formulari? | `settings_fields()` |
+| La dada és correcta? | `sanitize_callback` |
+| Surt escapada? | `esc_attr()` aquí, `esc_html()` a la web |
+| Neteja en marxar? | `uninstall.php` |
+
+Sense `uninstall.php`, la configuració i les taules es queden a la base encara que s'elimini l'extensió.
+
+### Revisar l'extensió d'un altre
+
+Abans d'instal·lar-ne una de poc coneguda, deu minuts amb `grep`:
+
+| Què es busca | Per què |
+| --- | --- |
+| `eval(`, `base64_decode(`, `gzinflate(` | Codi amagat |
+| `$_GET`, `$_POST` sense `sanitize_…` a prop | Dades sense validar |
+| `$wpdb->query(` sense `prepare` | Injecció SQL |
+| `echo $` sense `esc_…` | XSS |
+| `wp_ajax_nopriv_` | Accions obertes a qui no ha entrat |
+| `wp_remote_`, `curl_` | A qui truca, i què hi envia |
+
+```bash
+grep -rnE 'eval\(|base64_decode\(|gzinflate\(' wp-content/plugins/nom/
+grep -rn 'wp_ajax_nopriv_' wp-content/plugins/nom/
+```
+
+Trobar-ne un no vol dir que sigui dolenta: vol dir que aquella línia s'ha de **llegir**.
+
+### Pla de proves d'un canvi
+
+| # | Prova | Esperat | Obtingut |
+| --- | --- | --- | --- |
+| 1 | Administradora canvia l'horari | Es desa i surt a la web | |
+| 2 | Editora obre la pàgina d'opcions | No hi té accés | |
+| 3 | Text `<script>alert(1)</script>` | Surt com a text, o net | |
+| 4 | Camp buit | Horari per defecte o missatge | |
+| 5 | Formulari enviat sense *nonce* | Rebutjat | |
+| 6 | Canvi de tema | L'horari continua | |
+| 7 | Eliminar l'extensió | L'opció ja no hi és | |
+| 8 | Portada abans i després | Cap diferència de temps apreciable | |
+
+La meitat de les proves són de coses que **no** han de funcionar. Si totes són del camí fàcil, no s'ha provat res.
+
+## Exercicis resolts
+
+??? example "1. Quin nivell?"
+    a) Canviar el color dels botons. b) Un formulari de contacte. c) Que el preu mostri l'IVA segons una regla pròpia. d) Que l'editora no pugui triar tipografies estranyes. e) «Que sigui com el web de la competència».
+
+    a) **Configurar**, o `theme.json` del tema fill. b) **Extensió existent**. c) **Extensió pròpia**, amb un filtre sobre el preu. d) `theme.json`, limitant opcions. e) Encara no és un requisit: cal preguntar **què** en volen i per a què.
+
+??? example "2. La pantalla en blanc"
+    Has afegit codi al `functions.php` del tema fill i el web dona 500, també l'administració. Què fas?
+
+    1. No tocar res més. 2. Mirar el **registre d'errors**: diu fitxer i línia. 3. Corregir-lo per SSH, o activar un altre tema amb `wp theme activate … --skip-themes`. 4. La propera vegada: `php -l functions.php` abans de copiar-lo, i provar-ho en un altre entorn.
+
+??? example "3. Corregeix l'extensió"
+    ```php
+    add_action('wp_ajax_esborra', function () {
+        global $wpdb;
+        $wpdb->query("DELETE FROM {$wpdb->prefix}reserves WHERE id = " . $_POST['id']);
+        echo 'Esborrada ' . $_POST['id'];
+    });
+    ```
+
+    Falten les quatre comprovacions: **permís**, **nonce**, **paràmetre** i **escapament**.
+
+    ```php
+    add_action('wp_ajax_esborra', function () {
+        check_ajax_referer('esborra_reserva');
+        if (!current_user_can('manage_options')) { wp_send_json_error('Sense permís', 403); }
+        global $wpdb;
+        $id = absint($_POST['id'] ?? 0);
+        $n = $wpdb->delete($wpdb->prefix . 'reserves', ['id' => $id], ['%d']);
+        $n ? wp_send_json_success($id) : wp_send_json_error('No existeix', 404);
+    });
+    ```
+
+    Qualsevol persona amb compte, fins i tot una subscriptora, podia esborrar totes les reserves: `wp_ajax_` només exigeix haver entrat.
+
+??? example "4. Numerar la versió"
+    L'extensió va per la 1.4.2. Quina versió toca si: a) es corregeix un error; b) s'afegeix una columna opcional; c) es canvia el nom de l'opció on es desa l'horari, i es perd el valor anterior?
+
+    a) **1.4.3**. b) **1.5.0**. c) **2.0.0**, perquè trenca el que hi havia. O millor: escriure una **migració** que copiï el valor vell al nou nom, i llavors pot ser la 1.5.0.
+
 ## Preguntes de repàs
 
 ??? question "Volen canviar el text d'un botó d'una extensió. Quines opcions tens, de millor a pitjor?"
