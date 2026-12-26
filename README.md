@@ -63,7 +63,7 @@ Aquest repositori comparteix la plantilla de manteniment amb la resta de mòduls
 | WordPress (contingut) | 7.2 | en sortir la següent |
 | Nextcloud (contingut) | 35 | setembre de 2027 |
 | DokuWiki (contingut) | 2026-07-14d | en sortir la següent |
-| Zensical (generador) | 0.1.5 (beta, MIT) | sense data; manté `mkdocs.yml` |
+| Zensical (generador) | 0.1.8 (beta, MIT) | sense data; manté `mkdocs.yml` |
 | Python (CI) | 3.14 | 31/10/2030 |
 | Runner de GitHub Actions | `ubuntu-26.04` | 29/05/2031 |
 | Actions (checkout, setup-python, pages) | fixades per SHA | Node 24: 30/04/2028 |
