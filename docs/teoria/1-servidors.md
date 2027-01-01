@@ -17,11 +17,7 @@ Una **aplicació web** és un programa que s'executa en un servidor i es fa serv
 | **Lògica** | Regles i processos, al servidor | PHP, Python, Java, Node.js |
 | **Dades** | El que es conserva | MariaDB, PostgreSQL |
 
-```text
- navegador ──HTTPS──► servidor web ──► intèrpret ──► base de dades
-                          │                └── fitxers pujats, memòria cau
-                          └── fitxers estàtics (imatges, CSS)
-```
+[![Navegador, servidor web, PHP-FPM i base de dades, i quin codi d'error surt de cada tram](../assets/images/cami-peticio.svg){ width="800" loading=lazy }](../assets/images/cami-peticio.svg)
 
 Les tres capes poden ser en una sola màquina o en tres. Separar-les permet créixer i aïllar, però afegeix xarxa, configuració i punts de fallada.
 

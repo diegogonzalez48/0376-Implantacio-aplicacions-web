@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">Concatenar o preparar: la diferència és qui decideix</title>
+<desc id="d">Si el text de l&#x27;usuari s&#x27;enganxa a la consulta, pot canviar-ne el sentit i tornar tots els socis. Amb una consulta preparada, l&#x27;ordre i la dada viatgen separades i la dada no es pot convertir en ordre.</desc>
+<defs></defs>
+<rect x="1" y="1" width="798" height="438" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">Concatenar o preparar: la diferència és qui decideix</text>
+<text x="28" y="76" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Algú escriu al camp del nom:</text>
+<rect x="234" y="58" width="150" height="28" rx="5" fill="#ffffff" stroke="#17313a" stroke-width="1.6"/>
+<text x="309" y="77" font-size="14" fill="#17313a" text-anchor="middle" font-weight="700" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">&#x27; OR &#x27;1&#x27;=&#x27;1</text>
+<rect x="28" y="100" width="744" height="126" rx="12" fill="#fbe9e7" stroke="#b3261e" stroke-width="1.6"/>
+<text x="42" y="123" font-size="15" fill="#b3261e" text-anchor="start" font-weight="700">Concatenada</text>
+<text x="44" y="152" font-size="14" fill="#17313a" text-anchor="start" font-weight="400" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">SELECT * FROM soci WHERE nom = &#x27;</text>
+<rect x="318" y="136" width="104" height="24" rx="4" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="370" y="153" font-size="13" fill="#b3261e" text-anchor="middle" font-weight="700" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">&#x27; OR &#x27;1&#x27;=&#x27;1</text>
+<text x="426" y="152" font-size="14" fill="#17313a" text-anchor="start" font-weight="400" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">&#x27;</text>
+<text x="44" y="184" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">El text s&#x27;ha convertit en part de l&#x27;ordre.</text>
+<circle cx="58" cy="207" r="13" fill="#b3261e"/><path d="M53 202l10 10m0-10l-10 10" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<text x="80" y="212" font-size="15" fill="#b3261e" text-anchor="start" font-weight="700">Torna tots els socis.</text>
+<rect x="28" y="240" width="744" height="126" rx="12" fill="#e0f2f0" stroke="#00695c" stroke-width="1.6"/>
+<text x="42" y="263" font-size="15" fill="#00695c" text-anchor="start" font-weight="700">Preparada</text>
+<text x="44" y="292" font-size="14" fill="#17313a" text-anchor="start" font-weight="400" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">SELECT * FROM soci WHERE nom = ?</text>
+<text x="400" y="292" font-size="18" fill="#17313a" text-anchor="middle" font-weight="700">+</text>
+<rect x="424" y="276" width="150" height="24" rx="4" fill="#ffffff" stroke="#00695c" stroke-width="1.8"/>
+<text x="499" y="293" font-size="13" fill="#00695c" text-anchor="middle" font-weight="700" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">&#x27; OR &#x27;1&#x27;=&#x27;1</text>
+<text x="590" y="292" font-size="13" fill="#48606a" text-anchor="start" font-weight="400">a part, com a dada</text>
+<text x="44" y="324" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">L&#x27;ordre ja està decidida abans que arribi la dada.</text>
+<circle cx="58" cy="347" r="13" fill="#00695c"/><path d="M52 347l4 5l8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+<text x="80" y="352" font-size="15" fill="#00695c" text-anchor="start" font-weight="700">Busca algú que es digui literalment així: zero files.</text>
+<rect x="28" y="380" width="744" height="40" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="404" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Un nom de taula o de columna no es pot passar com a paràmetre: es tria d&#x27;una llista tancada.</text>
+</svg>

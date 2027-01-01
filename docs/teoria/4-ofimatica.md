@@ -127,6 +127,8 @@ Com més estàndard és el protocol, més fàcil és canviar una peça sense toc
 
 ### Com funciona l'editor extern
 
+[![El navegador parla amb la plataforma i amb l'editor, i l'editor demana el fitxer directament a la plataforma](../assets/images/editor-extern.svg){ width="800" loading=lazy }](../assets/images/editor-extern.svg)
+
 1. La persona obre un document a la plataforma.
 2. La plataforma dona al navegador un **testimoni** temporal, només per a aquell fitxer.
 3. El navegador obre l'editor amb el testimoni.

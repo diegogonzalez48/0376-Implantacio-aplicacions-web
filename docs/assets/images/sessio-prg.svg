@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">Entrar, desar i recarregar sense duplicar</title>
+<desc id="d">El navegador envia el formulari d&#x27;entrada. El servidor comprova la contrasenya, crea un identificador nou i l&#x27;envia en una galeta. Cada petició següent porta la galeta. Després de desar, el servidor respon 303 i el navegador demana la llista.</desc>
+<defs><marker id="f00695c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00695c"/></marker><marker id="f0b57a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b57a4"/></marker><marker id="fa34700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a34700"/></marker></defs>
+<rect x="1" y="1" width="798" height="558" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">Entrar, desar i recarregar sense duplicar</text>
+<rect x="100" y="75" width="40" height="27" rx="3" fill="#0b57a4"/><rect x="104" y="79" width="32" height="19" fill="#fff"/><path d="M116 102h8v5h7v4h-22v-4h7z" fill="#0b57a4"/>
+<text x="120" y="134" font-size="15" fill="#17313a" text-anchor="middle" font-weight="700">Navegador</text>
+<text x="120" y="152" font-size="13" fill="#48606a" text-anchor="middle" font-weight="400">té la galeta</text>
+<polyline points="120,162 120,474" fill="none" stroke="#c3d0d4" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<rect x="658" y="70" width="44" height="13" rx="2.5" fill="#00695c"/><circle cx="694" cy="76.5" r="2.4" fill="#fff"/><rect x="664" y="75.2" width="16" height="2.6" fill="#fff"/>
+<rect x="658" y="85" width="44" height="13" rx="2.5" fill="#00695c"/><circle cx="694" cy="91.5" r="2.4" fill="#fff"/><rect x="664" y="90.2" width="16" height="2.6" fill="#fff"/>
+<rect x="658" y="100" width="44" height="13" rx="2.5" fill="#00695c"/><circle cx="694" cy="106.5" r="2.4" fill="#fff"/><rect x="664" y="105.2" width="16" height="2.6" fill="#fff"/>
+<text x="680" y="134" font-size="15" fill="#17313a" text-anchor="middle" font-weight="700">Servidor</text>
+<text x="680" y="152" font-size="13" fill="#48606a" text-anchor="middle" font-weight="400">té les dades de la sessió</text>
+<polyline points="680,162 680,474" fill="none" stroke="#c3d0d4" stroke-width="2" stroke-linejoin="round" stroke-dasharray="5 5"/>
+<polyline points="122,190 676,190" fill="none" stroke="#0b57a4" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#f0b57a4)"/>
+<rect x="256.5" y="177.1" width="287" height="23.8" rx="6" fill="#ffffff" stroke="#0b57a4" stroke-width="1.2"/>
+<text x="400" y="193.9" font-size="14" fill="#0b57a4" text-anchor="middle" font-weight="600">POST /entra · usuari i contrasenya</text>
+<circle cx="156" cy="190" r="13" fill="#0b57a4"/>
+<text x="156" y="195" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">1</text>
+<polyline points="678,240 124,240" fill="none" stroke="#00695c" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#f00695c)"/>
+<rect x="276.5" y="227.1" width="247" height="23.8" rx="6" fill="#ffffff" stroke="#00695c" stroke-width="1.2"/>
+<text x="400" y="243.9" font-size="14" fill="#00695c" text-anchor="middle" font-weight="600">Set-Cookie: identificador NOU</text>
+<circle cx="644" cy="240" r="13" fill="#00695c"/>
+<text x="644" y="245" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">2</text>
+<text x="400" y="267" font-size="13" fill="#48606a" text-anchor="middle" font-weight="400">HttpOnly · Secure · SameSite: un guió no la pot llegir</text>
+<polyline points="122,290 676,290" fill="none" stroke="#0b57a4" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#f0b57a4)"/>
+<rect x="232.5" y="277.1" width="335" height="23.8" rx="6" fill="#ffffff" stroke="#0b57a4" stroke-width="1.2"/>
+<text x="400" y="293.9" font-size="14" fill="#0b57a4" text-anchor="middle" font-weight="600">POST /prestecs · galeta i testimoni CSRF</text>
+<circle cx="156" cy="290" r="13" fill="#0b57a4"/>
+<text x="156" y="295" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">3</text>
+<text x="400" y="317" font-size="13" fill="#48606a" text-anchor="middle" font-weight="400">sense el testimoni correcte, es rebutja</text>
+<polyline points="678,340 124,340" fill="none" stroke="#a34700" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#fa34700)"/>
+<rect x="332.0" y="327.1" width="136" height="23.8" rx="6" fill="#ffffff" stroke="#a34700" stroke-width="1.2"/>
+<text x="400" y="343.9" font-size="14" fill="#a34700" text-anchor="middle" font-weight="600">303 → /prestecs</text>
+<circle cx="644" cy="340" r="13" fill="#a34700"/>
+<text x="644" y="345" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">4</text>
+<text x="400" y="367" font-size="13" fill="#48606a" text-anchor="middle" font-weight="400">desat. No torna cap pàgina</text>
+<polyline points="122,390 676,390" fill="none" stroke="#0b57a4" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#f0b57a4)"/>
+<rect x="304.0" y="377.1" width="192" height="23.8" rx="6" fill="#ffffff" stroke="#0b57a4" stroke-width="1.2"/>
+<text x="400" y="393.9" font-size="14" fill="#0b57a4" text-anchor="middle" font-weight="600">GET /prestecs · galeta</text>
+<circle cx="156" cy="390" r="13" fill="#0b57a4"/>
+<text x="156" y="395" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">5</text>
+<text x="400" y="417" font-size="13" fill="#48606a" text-anchor="middle" font-weight="400">si ara es recarrega, es repeteix això i no l&#x27;alta</text>
+<polyline points="678,440 124,440" fill="none" stroke="#00695c" stroke-width="2.8" stroke-linejoin="round" marker-end="url(#f00695c)"/>
+<rect x="332.0" y="427.1" width="136" height="23.8" rx="6" fill="#ffffff" stroke="#00695c" stroke-width="1.2"/>
+<text x="400" y="443.9" font-size="14" fill="#00695c" text-anchor="middle" font-weight="600">200 · la llista</text>
+<circle cx="644" cy="440" r="13" fill="#00695c"/>
+<text x="644" y="445" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">6</text>
+<rect x="28" y="488" width="744" height="62" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="512" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Identificador nou en entrar: si algú n&#x27;havia plantat un de conegut, ja no li serveix.</text>
+<text x="44" y="534" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">En sortir, la sessió es destrueix al servidor. Esborrar la galeta no és suficient.</text>
+</svg>

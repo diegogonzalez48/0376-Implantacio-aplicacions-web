@@ -530,6 +530,8 @@ La fallada més freqüent és comprovar el rol i oblidar la **propietat**: `pres
 
 ## 5.12 Sessions
 
+[![Entrar dona una galeta nova, cada petició la torna, i després de desar el servidor respon 303](../assets/images/sessio-prg.svg){ width="800" loading=lazy }](../assets/images/sessio-prg.svg)
+
 HTTP no té memòria. Una **galeta** és un text petit que el servidor dona al navegador i aquest torna a cada petició. Una **sessió** desa les dades al servidor i només posa l'identificador a la galeta.
 
 | | Galeta | Sessió |

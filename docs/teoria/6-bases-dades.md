@@ -177,10 +177,7 @@ Mai es mostren «totes». `LIMIT` i `OFFSET` són senzills, però saltar 100.000
 
 ### El problema N+1
 
-```text
-1 consulta  per als 50 llibres
-50 consultes, una per llibre, per saber-ne els préstecs
-```
+[![Una consulta per llibre són 51 viatges; una composició, un de sol](../assets/images/problema-n-mes-1.svg){ width="800" loading=lazy }](../assets/images/problema-n-mes-1.svg)
 
 Són 51 consultes per una pàgina. Amb una composició (`JOIN`) o un `WHERE llibre_id IN (…)` en són una o dues.
 
@@ -312,6 +309,8 @@ Un missatge com `Unknown column 'contrassenya' in 'field list'` a la pantalla en
 ## 6.8 Mecanismes de seguretat i control d'accessos
 
 ### Injecció SQL
+
+[![Concatenat, el text canvia la consulta; preparat, viatja a part i només és una dada](../assets/images/injeccio-preparada.svg){ width="800" loading=lazy }](../assets/images/injeccio-preparada.svg)
 
 Passa quan una dada de fora es **barreja** amb el text de la consulta:
 
