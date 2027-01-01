@@ -18,8 +18,8 @@ def cami():
     d.disc(686, 130, 86, 62, "o"); d.text(686, 182, "MariaDB", 15, TARONJA, pes=700); d.text(686, 201, "127.0.0.1:3306", 13, SUAU, mono=True)
     d.linia([(114, 130), (212, 130)], BLAU, 3, doble=True); d.text(152, 118, "443", 13, BLAU, pes=700); d.linia([(367, 130), (408, 130)], LILA, 3, doble=True); d.text(388, 106, ".php", 13, LILA, pes=700, mono=True); d.linia([(563, 130), (640, 130)], TARONJA, 3, doble=True); d.text(602, 118, "SQL", 13, TARONJA, pes=700)
     for x, t, s in ((290, "Estàtics", "imatges, CSS: sense PHP"), (486, "Pujats i memòria cau", "fora del directori públic")): d.linia([(x, 168), (x, 208)], SUAU, 2.4, doble=True); d.caixa(x - 92, 212, 184, 66, FONS, SUAU, 8, 1.6); d.text(x, 240, t, 14, pes=700); d.text(x, 261, s, 13, SUAU)
-    for i, (k, t, c) in enumerate((("502", "PHP-FPM no respon", "v"), ("504", "PHP-FPM triga massa", "v"), ("500", "el codi ha fallat", "o"), ("404", "el fitxer no hi és", "g"))): x = 28 + i * 189; d.caixa(x, 314, 177, 50, C[c][1], C[c][0], 8, 1.6); d.text(x + 88, 335, k, 16, C[c][0], pes=700, mono=True); d.text(x + 88, 354, t, 13)
-    d.nota(378, "El codi diu on mirar: 502 i 504, entre el servidor web i PHP; 500, al registre de PHP; 404, a la ruta.", "La base no ha d'escoltar a la xarxa si l'aplicació és a la mateixa màquina.")
+    for i, (k, t, c) in enumerate((("502 o 503", "PHP-FPM no respon", "v"), ("504", "PHP-FPM triga massa", "v"), ("500", "el codi ha fallat", "o"), ("404", "el fitxer no hi és", "g"))): x = 28 + i * 189; d.caixa(x, 314, 177, 50, C[c][1], C[c][0], 8, 1.6); d.text(x + 88, 335, k, 16, C[c][0], pes=700, mono=True); d.text(x + 88, 354, t, 13)
+    d.nota(378, "Amb PHP-FPM aturat, Nginx respon 502 i Apache, 503. El 500 es mira al registre de PHP; el 404, a la ruta.", "La base no ha d'escoltar a la xarxa si l'aplicació és a la mateixa màquina.")
     return d
 
 
