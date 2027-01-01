@@ -15,6 +15,8 @@ Comunicació demana dues coses: que el web tingui els colors de l'empresa, i pod
 
 ## 1. Què hi ha i què es pot tocar
 
+[![El nucli i el codi d'altri no es toquen; els canvis van en una extensió pròpia o en un tema fill](assets/images/capes-gestor.svg){ width="800" loading=lazy }](assets/images/capes-gestor.svg)
+
 ```text
 wordpress/
 ├── wp-admin/          nucli · no es toca

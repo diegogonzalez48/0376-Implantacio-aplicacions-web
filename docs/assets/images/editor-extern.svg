@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">Tres màquines que s&#x27;han de poder parlar</title>
+<desc id="d">El navegador obre un document a la plataforma i rep un testimoni. Amb el testimoni obre l&#x27;editor. L&#x27;editor demana el fitxer directament a la plataforma i l&#x27;hi torna quan es desa.</desc>
+<defs><marker id="f0b57a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0b57a4"/></marker><marker id="fa34700" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a34700"/></marker></defs>
+<rect x="1" y="1" width="798" height="438" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">Tres màquines que s&#x27;han de poder parlar</text>
+<rect x="90" y="193" width="40" height="27" rx="3" fill="#0b57a4"/><rect x="94" y="197" width="32" height="19" fill="#fff"/><path d="M106 220h8v5h7v4h-22v-4h7z" fill="#0b57a4"/>
+<text x="110" y="254" font-size="15" fill="#17313a" text-anchor="middle" font-weight="700">Navegador</text>
+<rect x="475.0" y="74.0" width="250" height="72" rx="9" fill="#00695c" stroke="#00695c" stroke-width="1.8"/>
+<text x="600" y="106.25" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Plataforma</text>
+<text x="600" y="125.25" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="400">fitxers i usuaris</text>
+<rect x="475.0" y="282.0" width="250" height="72" rx="9" fill="#6a3d9a" stroke="#6a3d9a" stroke-width="1.8"/>
+<text x="600" y="314.25" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">Editor de documents</text>
+<text x="600" y="333.25" font-size="13" fill="#ffffff" text-anchor="middle" font-weight="400">només edita</text>
+<polyline points="146,190 472,104" fill="none" stroke="#0b57a4" stroke-width="3" stroke-linejoin="round" marker-end="url(#f0b57a4)" marker-start="url(#f0b57a4)"/>
+<circle cx="176" cy="176" r="13" fill="#0b57a4"/>
+<text x="176" y="181" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">1</text>
+<rect x="212.5" y="130.95" width="223" height="22.099999999999998" rx="6" fill="#ffffff" stroke="#00695c" stroke-width="1.2"/>
+<text x="324" y="146.55" font-size="13" fill="#00695c" text-anchor="middle" font-weight="600">obre el document → testimoni</text>
+<polyline points="146,230 472,320" fill="none" stroke="#0b57a4" stroke-width="3" stroke-linejoin="round" marker-end="url(#f0b57a4)" marker-start="url(#f0b57a4)"/>
+<circle cx="176" cy="244" r="13" fill="#6a3d9a"/>
+<text x="176" y="249" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">2</text>
+<rect x="199.0" y="268.95" width="238" height="22.099999999999998" rx="6" fill="#ffffff" stroke="#6a3d9a" stroke-width="1.2"/>
+<text x="318" y="284.55" font-size="13" fill="#6a3d9a" text-anchor="middle" font-weight="600">obre l&#x27;editor amb el testimoni</text>
+<polyline points="600,148 600,280" fill="none" stroke="#a34700" stroke-width="3.4" stroke-linejoin="round" marker-end="url(#fa34700)" marker-start="url(#fa34700)"/>
+<circle cx="600" cy="190" r="13" fill="#a34700"/>
+<text x="600" y="195" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">3</text>
+<text x="620" y="195" font-size="14" fill="#a34700" text-anchor="start" font-weight="600">demana el fitxer</text>
+<circle cx="600" cy="238" r="13" fill="#a34700"/>
+<text x="600" y="243" font-size="15" fill="#ffffff" text-anchor="middle" font-weight="700">4</text>
+<text x="620" y="243" font-size="14" fill="#a34700" text-anchor="start" font-weight="600">el torna quan es desa</text>
+<rect x="28" y="370" width="744" height="62" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="394" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">El camí 3 és el que s&#x27;oblida. Si falla: l&#x27;editor resol el nom de la plataforma? Confia en el certificat?</text>
+<text x="44" y="416" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Hi ha un tallafocs al mig? Es prova des de la màquina de l&#x27;editor, no des del navegador.</text>
+</svg>

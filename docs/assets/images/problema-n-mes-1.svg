@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" role="img" aria-labelledby="t d" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+<title id="t">51 viatges o un de sol</title>
+<desc id="d">Mostrar 50 llibres amb els seus préstecs fent una consulta per llibre són 51 viatges a la base. Amb una composició és una sola consulta.</desc>
+<defs><marker id="f00695c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#00695c"/></marker><marker id="fb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#b3261e"/></marker></defs>
+<rect x="1" y="1" width="798" height="398" rx="14" fill="#ffffff" stroke="#c3d0d4"/>
+<text x="28" y="40" font-size="21" font-weight="700" fill="#00695c">51 viatges o un de sol</text>
+<rect x="28" y="62" width="360" height="236" rx="12" fill="#fbe9e7" stroke="#b3261e" stroke-width="1.6"/>
+<text x="42" y="85" font-size="15" fill="#b3261e" text-anchor="start" font-weight="700">Una consulta per llibre</text>
+<rect x="48" y="100" width="90" height="130" rx="8" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="93" y="170" font-size="14" fill="#17313a" text-anchor="middle" font-weight="700">Aplicació</text>
+<path d="M286.0 113.0v104.0a42.0 8 0 0 0 84 0v-104.0" fill="#fbe9e7" stroke="#b3261e" stroke-width="2"/><ellipse cx="328" cy="113.0" rx="42.0" ry="8" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="328" y="172" font-size="14" fill="#17313a" text-anchor="middle" font-weight="700">Base</text>
+<rect x="412" y="62" width="360" height="236" rx="12" fill="#e0f2f0" stroke="#00695c" stroke-width="1.6"/>
+<text x="426" y="85" font-size="15" fill="#00695c" text-anchor="start" font-weight="700">Una composició</text>
+<rect x="432" y="100" width="90" height="130" rx="8" fill="#ffffff" stroke="#00695c" stroke-width="1.8"/>
+<text x="477" y="170" font-size="14" fill="#17313a" text-anchor="middle" font-weight="700">Aplicació</text>
+<path d="M670.0 113.0v104.0a42.0 8 0 0 0 84 0v-104.0" fill="#e0f2f0" stroke="#00695c" stroke-width="2"/><ellipse cx="712" cy="113.0" rx="42.0" ry="8" fill="#ffffff" stroke="#00695c" stroke-width="2"/>
+<text x="712" y="172" font-size="14" fill="#17313a" text-anchor="middle" font-weight="700">Base</text>
+<polyline points="142,108 282,108" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fb3261e)" marker-start="url(#fb3261e)"/>
+<polyline points="142,123 282,123" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fb3261e)" marker-start="url(#fb3261e)"/>
+<polyline points="142,138 282,138" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fb3261e)" marker-start="url(#fb3261e)"/>
+<polyline points="142,153 282,153" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fb3261e)" marker-start="url(#fb3261e)"/>
+<polyline points="142,168 282,168" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fb3261e)" marker-start="url(#fb3261e)"/>
+<polyline points="142,183 282,183" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fb3261e)" marker-start="url(#fb3261e)"/>
+<polyline points="142,198 282,198" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fb3261e)" marker-start="url(#fb3261e)"/>
+<polyline points="142,213 282,213" fill="none" stroke="#b3261e" stroke-width="1.8" stroke-linejoin="round" marker-end="url(#fb3261e)" marker-start="url(#fb3261e)"/>
+<polyline points="526,165 666,165" fill="none" stroke="#00695c" stroke-width="4" stroke-linejoin="round" marker-end="url(#f00695c)" marker-start="url(#f00695c)"/>
+<text x="596" y="150" font-size="14" fill="#00695c" text-anchor="middle" font-weight="700" font-family="Consolas, 'DejaVu Sans Mono', Menlo, monospace">JOIN</text>
+<text x="208" y="252" font-size="18" fill="#b3261e" text-anchor="middle" font-weight="700">1 + 50 = 51 consultes</text>
+<text x="208" y="280" font-size="14" fill="#17313a" text-anchor="middle" font-weight="400">a 2 ms per viatge: 102 ms</text>
+<text x="592" y="252" font-size="18" fill="#00695c" text-anchor="middle" font-weight="700">1 consulta</text>
+<text x="592" y="280" font-size="14" fill="#17313a" text-anchor="middle" font-weight="400">a 2 ms per viatge: 2 ms</text>
+<rect x="28" y="314" width="744" height="62" rx="8" fill="#f1f5f6" stroke="#c3d0d4" stroke-width="1.5"/>
+<text x="44" y="338" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Només es compta el viatge, no la feina de la base. Amb 1.000 llibres, la primera passa de dos segons.</text>
+<text x="44" y="360" font-size="14" fill="#17313a" text-anchor="start" font-weight="400">Amb cent llibres de prova no es nota. Per això es mira el nombre de consultes, no només el temps.</text>
+</svg>
